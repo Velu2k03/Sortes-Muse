@@ -157,8 +157,8 @@ export default function HoloCard({
     const rotor = rotorRef.current;
     if (!root || !rotor) return undefined;
 
-    const reduce =
-      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+    const mq = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+    let reduce = mq?.matches ?? false;
 
     const state = {
       tiltX: 0,
@@ -226,18 +226,33 @@ export default function HoloCard({
         lightY = 0.38 + Math.sin(t * 0.33 + 0.6) * 0.3;
         glow = 0.45;
       }
-      const steps = Math.ceil(dt / (1 / 240));
-      const h = dt / steps;
-      for (let i = 0; i < steps; i++) {
-        [state.tiltX, state.tiltVX] = spring(state.tiltX, state.tiltVX, targetX, 150, 16, h);
-        [state.tiltY, state.tiltVY] = spring(state.tiltY, state.tiltVY, targetY, 150, 16, h);
-        [state.lightX, state.lightVX] = spring(state.lightX, state.lightVX, lightX, 220, 30, h);
-        [state.lightY, state.lightVY] = spring(state.lightY, state.lightVY, lightY, 220, 30, h);
-        [state.lift, state.liftV] = spring(state.lift, state.liftV, lift, 320, 30, h);
-        [state.turn, state.turnV] = reduce
-          ? [flipRef.current ? 180 : 0, 0]
-          : spring(state.turn, state.turnV, flipRef.current ? 180 : 0, 170, 20, h);
-        [state.glow, state.glowV] = spring(state.glow, state.glowV, glow, 220, 30, h);
+      if (reduce) {
+        state.tiltX = 0;
+        state.tiltVX = 0;
+        state.tiltY = 0;
+        state.tiltVY = 0;
+        state.lightX = 0.36;
+        state.lightVX = 0;
+        state.lightY = 0.26;
+        state.lightVY = 0;
+        state.lift = 1;
+        state.liftV = 0;
+        state.turn = flipRef.current ? 180 : 0;
+        state.turnV = 0;
+        state.glow = 0;
+        state.glowV = 0;
+      } else {
+        const steps = Math.ceil(dt / (1 / 240));
+        const h = dt / steps;
+        for (let i = 0; i < steps; i++) {
+          [state.tiltX, state.tiltVX] = spring(state.tiltX, state.tiltVX, targetX, 150, 16, h);
+          [state.tiltY, state.tiltVY] = spring(state.tiltY, state.tiltVY, targetY, 150, 16, h);
+          [state.lightX, state.lightVX] = spring(state.lightX, state.lightVX, lightX, 220, 30, h);
+          [state.lightY, state.lightVY] = spring(state.lightY, state.lightVY, lightY, 220, 30, h);
+          [state.lift, state.liftV] = spring(state.lift, state.liftV, lift, 320, 30, h);
+          [state.turn, state.turnV] = spring(state.turn, state.turnV, flipRef.current ? 180 : 0, 170, 20, h);
+          [state.glow, state.glowV] = spring(state.glow, state.glowV, glow, 220, 30, h);
+        }
       }
       rotor.style.transform = `perspective(${PERSPECTIVE}px) scale(${state.lift}) rotateX(${state.tiltX}deg) rotateY(${state.tiltY + state.turn}deg)`;
       root.style.setProperty("--hc-lx", `${(state.lightX * 100).toFixed(2)}%`);
@@ -256,7 +271,7 @@ export default function HoloCard({
         Math.abs(state.tiltX - targetX) +
         Math.abs(state.tiltY - targetY);
       calm = motion > 0.02 ? 0 : calm + dt;
-      if (!visible || (!drifting && !pointer.inside && calm > 0.3)) return;
+      if (!visible || reduce || (!drifting && !pointer.inside && calm > 0.3)) return;
       raf = requestAnimationFrame(tick);
     };
 
@@ -267,6 +282,12 @@ export default function HoloCard({
       raf = requestAnimationFrame(tick);
     };
     wakeRef.current = wake;
+
+    const onMotionChange = (e: MediaQueryListEvent) => {
+      reduce = e.matches;
+      wake();
+    };
+    mq?.addEventListener?.("change", onMotionChange);
 
     const visibility = new IntersectionObserver((entries) => {
       visible = entries.some((entry) => entry.isIntersecting);
@@ -279,6 +300,7 @@ export default function HoloCard({
       alive = false;
       cancelAnimationFrame(raf);
       wakeRef.current = null;
+      mq?.removeEventListener?.("change", onMotionChange);
       visibility.disconnect();
     };
   }, []);
@@ -378,7 +400,12 @@ export default function HoloCard({
   }
 
   return (
-    <div ref={(el) => { rootRef.current = el; }} role="img" {...rootProps}>
+    <div
+      ref={(el) => { rootRef.current = el; }}
+      role={!flippable && !alt ? undefined : "img"}
+      aria-hidden={!flippable && !alt ? true : undefined}
+      {...rootProps}
+    >
       {content}
     </div>
   );

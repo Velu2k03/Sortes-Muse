@@ -141,7 +141,7 @@ export default function DailyPage() {
           stays outside this hero area and untouched. Reduced-
           motion visitors get the poster still, never an
           autoplaying video. */}
-      <section className="relative w-full overflow-hidden rounded-3xl border border-gold/25">
+      <section className="relative w-full overflow-hidden rounded-3xl border border-gold/25 bg-panel/60">
         <HeroVideo />
         <div className="relative flex flex-col items-start px-4 py-10 sm:py-12">
           <h1 className="mt-3 text-left font-display text-5xl text-goldbright sm:text-6xl">
@@ -256,7 +256,7 @@ export default function DailyPage() {
                   <span className={daily.reversed ? "block rotate-180" : "block"}>
                     <HoloCard
                       image={card.image}
-                      alt={card.name}
+                      alt=""
                       preset="gold"
                       // Batch 3.4: the foil colour comes from the
                       // brand token, not the old gold hex. HoloCard
@@ -308,7 +308,7 @@ export default function DailyPage() {
                   animate={{ opacity: 1, y: 0 }}
                   // transitions.dev 150-250ms band: was 0.6s.
                   transition={{ duration: 0.25, ease: "easeOut" }}
-                  className="mx-auto mt-5 max-w-lg leading-relaxed text-cream/90"
+                  className="mx-auto mt-5 max-w-lg text-left leading-relaxed text-cream/90"
                 >
                   {orientationMeaning(card, daily.reversed)}
                 </motion.p>
@@ -347,7 +347,7 @@ export default function DailyPage() {
                       type="button"
                       onClick={saveReflection}
                       disabled={!reflection.trim()}
-                      className="rounded-xl border border-gold/40 px-4 py-3 text-sm font-bold text-goldbright disabled:opacity-100 disabled:saturate-50"
+                      className="min-h-11 rounded-xl border border-gold/40 px-4 py-3 text-sm font-bold text-goldbright transition hover:bg-gold/10 disabled:cursor-not-allowed disabled:opacity-45"
                     >
                       Save to journal
                     </button>
