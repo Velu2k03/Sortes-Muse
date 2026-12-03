@@ -130,6 +130,18 @@ html[data-theme="light"] {
 [data-astryx-theme="sortes"] {
   color-scheme: dark;
 }
+/* Light-mode unboxed Astryx buttons (Spark & Moon rows sit on the
+   light paper outside .pricing-card-dark <Card> islands): keep
+   color-scheme: dark on [data-astryx-theme="sortes"] so Star and
+   Top-up cards stay dark navy via LightningCSS light-dark(), and
+   restore light-mode button tokens only outside .pricing-card-dark. */
+html[data-theme="light"] [data-astryx-theme="sortes"] .astryx-button:not(.pricing-card-dark *) {
+  --color-neutral: #0000000F;
+  --color-text-primary: var(--color-cream);
+  --color-overlay-hover: #0000000D;
+  --color-overlay-pressed: #0000001A;
+  --color-accent: var(--color-gold);
+}
 /* Numbers: genjutsu paint method, distinct readable numerals. Jost
    with tabular figures, so prices, credits, degrees and counts line
    up and never inherit the display serif. Applied via .num and the
