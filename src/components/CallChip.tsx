@@ -255,7 +255,7 @@ const CallChip: React.FC<CallChipProps> = ({
       {status === 'error' && onRetry ? (
         <button
           type="button"
-          className="absolute -inset-[5px] m-0 cursor-pointer touch-manipulation appearance-none border-0 bg-transparent p-0 outline-none [border-radius:var(--cc-radius)] [-webkit-tap-highlight-color:transparent]"
+          className="absolute -inset-[5px] m-0 cursor-pointer touch-manipulation appearance-none border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:-outline-offset-[7px]! focus-visible:outline-goldbright [border-radius:var(--cc-radius)] [-webkit-tap-highlight-color:transparent]"
           aria-label={`Retry ${name} ${argument}`}
           onClick={() => onRetry()}
           onPointerDown={() => setPressed(true)}

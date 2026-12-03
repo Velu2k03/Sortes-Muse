@@ -152,7 +152,7 @@ const GlideSelect: React.FC<GlideSelectProps> = ({
       >
         <Select.Trigger
           aria-label={ariaLabel}
-          className="group/trigger relative m-0 inline-flex cursor-pointer touch-manipulation items-center gap-1.5 border-0 pr-2 pl-2.5 leading-none font-medium outline-none select-none [-webkit-tap-highlight-color:transparent] [font-family:inherit] [height:var(--gs-chip)] [border-radius:var(--gs-inner-radius)] [background:var(--gs-surface)] [color:var(--gs-text)] [font-size:var(--gs-font)] [transition:background-color_100ms_ease,transform_160ms_cubic-bezier(0.23,1,0.32,1)] disabled:cursor-default enabled:active:scale-[0.97] motion-reduce:enabled:active:scale-100 motion-reduce:[transition:background-color_100ms_ease] data-[popup-open]:[background:color-mix(in_srgb,var(--gs-highlight)_60%,var(--gs-surface))] [@media(hover:hover)_and_(pointer:fine)]:enabled:hover:[background:color-mix(in_srgb,var(--gs-highlight)_60%,var(--gs-surface))]"
+          className="group/trigger relative m-0 inline-flex cursor-pointer touch-manipulation items-center gap-1.5 border-0 pr-2 pl-2.5 leading-none font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-goldbright select-none [-webkit-tap-highlight-color:transparent] [font-family:inherit] [height:var(--gs-chip)] [border-radius:var(--gs-inner-radius)] [background:var(--gs-surface)] [color:var(--gs-text)] [font-size:var(--gs-font)] [transition:background-color_100ms_ease,transform_160ms_cubic-bezier(0.23,1,0.32,1)] disabled:cursor-default enabled:active:scale-[0.97] motion-reduce:enabled:active:scale-100 motion-reduce:[transition:background-color_100ms_ease] data-[popup-open]:[background:color-mix(in_srgb,var(--gs-highlight)_60%,var(--gs-surface))] [@media(hover:hover)_and_(pointer:fine)]:enabled:hover:[background:color-mix(in_srgb,var(--gs-highlight)_60%,var(--gs-surface))]"
         >
           {/* The value label is resolved here, not via the
               placeholder prop: value "" is a real item in the
@@ -175,13 +175,13 @@ const GlideSelect: React.FC<GlideSelectProps> = ({
             side={placement}
             // Base-ui aligns to the anchor's start/end, not left/right.
             align={align === "left" ? "start" : "end"}
-            className="z-20 outline-none"
+            className="z-20"
           >
             <Select.Popup
               style={themeVars}
               className="min-w-full p-1 opacity-100 [width:var(--gs-menu-w)] [border-radius:var(--gs-radius)] [background:var(--gs-surface)] [box-shadow:0_4px_16px_color-mix(in_srgb,#000_22%,transparent)] [transition:opacity_180ms_cubic-bezier(0.23,1,0.32,1),transform_180ms_cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none data-[starting-style]:scale-95 data-[starting-style]:opacity-0 data-[ending-style]:scale-95 data-[ending-style]:opacity-0"
             >
-              <Select.List className="relative grid gap-px outline-none">
+              <Select.List className="relative grid gap-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-goldbright">
                 {items.map((it) => (
                   <Select.Item
                     key={it.value}

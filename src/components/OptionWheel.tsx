@@ -358,7 +358,7 @@ const OptionWheel = ({
       // Focus stays on the listbox (arrow keys move the wheel), so point
       // assistive tech at the selected option (WAI-ARIA APG listbox).
       aria-activedescendant={selectedIndex < items.length ? `${optionId}-${selectedIndex}` : undefined}
-      className={clsx('relative h-full w-full select-none overflow-hidden outline-none [touch-action:none]', isDragging ? 'cursor-grabbing' : 'cursor-grab', className)}
+      className={clsx('relative h-full w-full select-none overflow-hidden focus-visible:outline-2 focus-visible:-outline-offset-2! focus-visible:outline-goldbright [touch-action:none]', isDragging ? 'cursor-grabbing' : 'cursor-grab', className)}
       style={
         {
           '--ow-text-color': textColor,
