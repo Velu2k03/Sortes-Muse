@@ -447,7 +447,7 @@ export default function PricingClient({
         <article data-tier="star" className="relative h-full rounded-3xl shadow-gold-lg">
           <Card padding={8} elevation="med" height="100%" className="border-gold">
             <VStack gap={0} className="pricing-card-dark h-full text-left">
-              {star.popular && <Badge label="Most popular" variant="warning" />}
+              {star.popular && <Badge label="Most popular" variant="warning" className="self-start" />}
               <h2 className="mt-3 font-display text-4xl text-cream">{star.name}</h2>
               <p className="mt-4 font-display text-5xl font-bold leading-none text-goldbright lining-nums tabular-nums">
                 ${starPrice.toFixed(2)}
@@ -475,7 +475,10 @@ export default function PricingClient({
               )}
               <ul className="mt-4 space-y-2 text-left text-sm text-cream/85">
                 {star.features.map((feature) => (
-                  <li key={feature}>{feature}</li>
+                  <li key={feature} className="flex items-start gap-2">
+                    <span aria-hidden="true" className="text-goldbright">•</span>
+                    <span>{feature}</span>
+                  </li>
                 ))}
               </ul>
               {tierButton(star)}
@@ -515,7 +518,10 @@ export default function PricingClient({
                 )}
                 <ul className="mt-4 space-y-2 text-left text-sm text-cream/85">
                   {tier.features.map((feature) => (
-                    <li key={feature}>{feature}</li>
+                    <li key={feature} className="flex items-start gap-2">
+                      <span aria-hidden="true" className="text-goldbright">•</span>
+                      <span>{feature}</span>
+                    </li>
                   ))}
                 </ul>
                 {tierButton(tier)}
@@ -526,7 +532,7 @@ export default function PricingClient({
       </Grid>
 
       {error && (
-        <p className="mt-6 text-center text-sm alert-error-text">{error}</p>
+        <p role="alert" className="mt-6 text-center text-sm alert-error-text">{error}</p>
       )}
 
       <p className="mt-6 text-center text-sm text-cream/75">
@@ -541,7 +547,7 @@ export default function PricingClient({
         ) : (
           // Packs retired (Velu, 2026-11-16, D1): top-ups live in
           // the section below, so the footer points there.
-          <Link href="#topups-heading" className="font-semibold text-goldbright underline">
+          <Link href="#topups-heading" className="inline-flex min-h-11 items-center font-semibold text-goldbright underline">
             See top-ups
           </Link>
         )}
