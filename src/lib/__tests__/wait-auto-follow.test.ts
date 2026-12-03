@@ -252,7 +252,7 @@ describe("auto-follow: reduced motion", () => {
 
   it("globals.css keeps html scroll-behavior auto under reduced motion", () => {
     const css = src("src/app/globals.css");
-    const start = css.indexOf("@media (prefers-reduced-motion: reduce) {\n  *,");
+    const start = css.indexOf("@media (prefers-reduced-motion: reduce) {");
     expect(start).toBeGreaterThan(-1);
     const block = css.slice(start, start + 400);
     expect(block).toContain("html {\n    scroll-behavior: auto;\n  }");

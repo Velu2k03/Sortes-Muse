@@ -453,10 +453,9 @@ body {
    offsetLeft/offsetWidth onto the pill; CSS owns the tween.
    250ms is the transitions.dev tabs sliding token
    (--duration-fast), inside the site's 150-250ms band; the
-   easing is --ease-smooth-out. Reduced motion: the global
-   reduced-motion block below zeroes every transition
-   duration, so the pill snaps instead of sliding for users
-   who prefer reduced motion. */
+   easing is --ease-smooth-out. Reduced motion: the reduce
+   block below disables the pill transition, so the pill snaps
+   instead of sliding for users who prefer reduced motion. */
 .billing-toggle-pill {
   position: absolute;
   top: 4px;
@@ -610,17 +609,34 @@ html[data-theme="light"] {
   }
 }
 
-/* Respect users who prefer reduced motion */
+/* Respect users who prefer reduced motion: suppress spatial movement,
+   sliding pills, and decorative animations while preserving subtle
+   color/opacity/glow hover transitions. */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
   html {
     scroll-behavior: auto;
+  }
+  .card-back-sheen::after,
+  .btn-gold::after,
+  .calendar-pop,
+  .magic-glow {
+    animation: none;
+  }
+  .billing-toggle-pill {
+    transition: none;
+  }
+  .btn-gold {
+    transition: box-shadow 0.2s ease;
+  }
+  .btn-secondary,
+  .btn-ghost {
+    transition: background 0.2s ease;
+  }
+  .btn-gold:hover,
+  .btn-gold:active,
+  .btn-secondary:hover,
+  .btn-ghost:hover {
+    transform: none;
   }
   /* All-pages follow-up to fix 10, PR #154 Codex P2: the guides
      list (AnimatedList in ReactBitsNew.tsx) mounts its rows with

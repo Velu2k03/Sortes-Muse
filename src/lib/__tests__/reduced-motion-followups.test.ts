@@ -118,4 +118,20 @@ describe("reduced-motion follow-ups (PR #147 P2s)", () => {
     // Disabling it re-attaches the pointer-follow.
     expect(orb).toContain('section.addEventListener("pointermove", onMove);');
   });
+
+  it("globals.css suppresses spatial/looping motion without a wildcard 0.01ms kill", () => {
+    const css = src("src/app/globals.css");
+    const reduceBlock = css.slice(css.indexOf("@media (prefers-reduced-motion: reduce) {"));
+    expect(css).not.toContain("0.01ms !important");
+    expect(reduceBlock).not.toMatch(/^\s*\*,/m);
+    expect(reduceBlock).toContain(".card-back-sheen::after");
+    expect(reduceBlock).toContain(".btn-gold::after");
+    expect(reduceBlock).toContain(".calendar-pop");
+    expect(reduceBlock).toContain(".magic-glow");
+    expect(reduceBlock).toContain("animation: none;");
+    expect(reduceBlock).toContain(".billing-toggle-pill {\n    transition: none;\n  }");
+    expect(reduceBlock).toContain("transition: box-shadow 0.2s ease;");
+    expect(reduceBlock).toContain("transition: background 0.2s ease;");
+    expect(reduceBlock).toContain("transform: none;");
+  });
 });

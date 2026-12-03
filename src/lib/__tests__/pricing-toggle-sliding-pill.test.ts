@@ -85,10 +85,12 @@ describe("pricing toggle sliding pill", () => {
     expect(css).toContain("pointer-events: none;");
   });
 
-  it("reduced motion snaps the pill: the global reduce block zeroes transitions", () => {
+  it("reduced motion snaps the pill: the reduce block disables the pill transition", () => {
     const css = src("src/app/globals.css");
-    expect(css).toContain("@media (prefers-reduced-motion: reduce) {");
-    expect(css).toContain("transition-duration: 0.01ms !important;");
+    const reduceBlock = css.slice(css.indexOf("@media (prefers-reduced-motion: reduce) {"));
+    expect(reduceBlock).toContain(".billing-toggle-pill {");
+    expect(reduceBlock).toContain("transition: none;");
+    expect(css).not.toContain("0.01ms !important");
   });
 
   it("the buttons no longer own the gold background, only text colour", () => {
