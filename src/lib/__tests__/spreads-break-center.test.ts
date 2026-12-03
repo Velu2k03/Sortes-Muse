@@ -66,10 +66,10 @@ describe("break the center, /spreads: headings and intros left-aligned", () => {
   it("View spread detail link is left-aligned, button labels stay centered", () => {
     const spreads = src("src/app/spreads/SpreadsClient.tsx");
     expect(spreads).toContain(
-      'className="mt-3 block text-left text-sm font-semibold text-goldbright underline underline-offset-4"',
+      'className="mt-1 inline-flex min-h-11 items-center text-left text-sm font-semibold text-goldbright underline underline-offset-4"',
     );
     expect(spreads).not.toContain(
-      'className="mt-3 block text-center text-sm font-semibold text-goldbright underline underline-offset-4"',
+      'className="mt-1 inline-flex min-h-11 items-center text-center text-sm font-semibold text-goldbright underline underline-offset-4"',
     );
     // Button labels: text-center centers the label inside the
     // button, it is not a centered text block.

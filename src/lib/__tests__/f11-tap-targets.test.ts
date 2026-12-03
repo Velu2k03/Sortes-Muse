@@ -78,4 +78,19 @@ describe("F11: tap targets are at least 44px", () => {
     expect(menu).toContain("flex min-h-11 cursor-pointer items-center");
     expect(header).not.toMatch(/rowHeight=\{/);
   });
+
+  it("spreads detail link, disclosure summaries, and cost link are 44px", () => {
+    const spreads = src("src/app/spreads/SpreadsClient.tsx");
+    expect(spreads).toContain(
+      'className="mt-1 inline-flex min-h-11 items-center text-left text-sm font-semibold text-goldbright underline underline-offset-4"',
+    );
+    expect(
+      spreads.match(
+        /<summary className="min-h-11 cursor-pointer py-3\.5 text-xs font-semibold text-goldbright">/g,
+      )?.length,
+    ).toBe(2);
+    expect(spreads).toContain(
+      'href="/faq#what-does-each-reading-cost" className="inline-flex min-h-11 items-center font-semibold text-goldbright underline underline-offset-4"',
+    );
+  });
 });

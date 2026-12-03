@@ -241,7 +241,7 @@ export default function SpreadsPage({
                       cost, or spread data changes. */}
                   <Link
                     href={`/spreads/${s.slug}`}
-                    className="mt-3 block text-left text-sm font-semibold text-goldbright underline underline-offset-4"
+                    className="mt-1 inline-flex min-h-11 items-center text-left text-sm font-semibold text-goldbright underline underline-offset-4"
                   >
                     View spread detail<span className="sr-only">: {s.name}</span>
                   </Link>
@@ -263,8 +263,8 @@ export default function SpreadsPage({
               <p className="mt-4 text-sm leading-relaxed text-cream/75">
                 {s.description}
               </p>
-              <details className="mt-3">
-                <summary className="cursor-pointer text-xs font-semibold text-goldbright">Positions in this spread ({s.positions.length})</summary>
+              <details className="mt-1">
+                <summary className="min-h-11 cursor-pointer py-3.5 text-xs font-semibold text-goldbright">Positions in this spread ({s.positions.length})</summary>
                 {/* Batch 4a: numbered, so the numbers match the
                     badges on the diagram above. The old SVG had the
                     labels on it; the diagram now shows numbers only,
@@ -289,8 +289,8 @@ export default function SpreadsPage({
                   rendered the same Star / Sun / Magician meanings for
                   every spread. Template text, no AI generation, no
                   Oracle spent, clearly labelled. */}
-              <details className="mt-3">
-                <summary className="cursor-pointer text-xs font-semibold text-goldbright">See a sample reading</summary>
+              <details className="mt-0">
+                <summary className="min-h-11 cursor-pointer py-3.5 text-xs font-semibold text-goldbright">See a sample reading</summary>
                 <div className="mt-2 space-y-2">
                   <p className="text-xs italic text-mist">Sample, not your reading. Your reading uses your question and your cards.</p>
                   <p className="text-xs leading-relaxed text-cream/80">
@@ -308,7 +308,7 @@ export default function SpreadsPage({
         <h2 className="font-display text-2xl text-cream">Credits</h2>
         <p className="mt-2 text-sm leading-relaxed text-cream/75">
           Purchased credits never expire.{" "}
-          <Link href="/faq#what-does-each-reading-cost" className="font-semibold text-goldbright underline underline-offset-4">
+          <Link href="/faq#what-does-each-reading-cost" className="inline-flex min-h-11 items-center font-semibold text-goldbright underline underline-offset-4">
             See what each reading costs
           </Link>
         </p>
