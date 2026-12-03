@@ -39,3 +39,16 @@ RULES:
   docs authoring     build an integration package, and every field it holds
   upgrade --from <old version> --apply   run after a dependency bump
 <!-- ASTRYX:END -->
+
+<!-- SORTES-GUARDRAILS:START -->
+## Sortes UI/UX & Verification Guardrails
+
+- **Docs before memory**: Check `node_modules/next/dist/docs/`, `npx astryx component <Name>`, or official docs/GitHub (verifying license) before guessing APIs or patterns.
+- **Hard boundaries**: Never change pricing tiers, credit costs, payment/checkout/webhook code, `.env*`, or marketing copy unless the user explicitly asks; never push or merge to `main` without explicit instruction.
+- **Astryx light-mode scoping**: Keep `[data-astryx-theme="sortes"] { color-scheme: dark; }` intact so `.pricing-card-dark` `<Card>` islands stay dark via `light-dark()`. Scope light-mode Astryx token overrides with `:not(.pricing-card-dark *)`.
+- **Layout & motion safety**:
+  - Pair `.btn-ghost` on `<Link>`/`<a>` with `block`, `inline-block`, or `inline-flex` so vertical margins/padding never collapse into adjacent links.
+  - Never leave below-fold `whileInView` sections stuck at `initial={{ opacity: 0 }}`; animate subtle `y` offset at `opacity: 1` and use targeted reduced-motion rules instead of `* { transition-duration: 0.01ms !important }`.
+  - Keep interactive touch targets `>= 44px` (`min-h-11`) and preserve `:focus-visible` outlines.
+- **Verified cleanup**: Only remove files or `package.json` dependencies after verifying zero imports/peer-dep requirements across the repo, and list every removed item in the summary.
+<!-- SORTES-GUARDRAILS:END -->
