@@ -320,7 +320,7 @@ export default function Home() {
             { href: "/spreads/love-insight", label: "Love", text: "You, them, and the connection.", cost: "200 credits" },
             { href: "/spreads/career-path", label: "Career", text: "Current, obstacle, and next step.", cost: "200 credits" },
             { href: "/spreads/weekly-outlook", label: "The week ahead", text: "Focus, challenge, and opportunity.", cost: "200 credits" },
-            { href: "/spreads/quick-insight", label: "A general question", text: "One card for one question. Then 100 credits.", cost: "First free" },
+            { href: "/spreads/quick-insight", label: "A general question", text: "One card for one question. Then 100 credits.", cost: freeAvailable ? "First free" : "100 credits" },
           ].map((s) => (
             <div
               key={s.href}

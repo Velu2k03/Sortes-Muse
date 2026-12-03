@@ -47,10 +47,13 @@ describe("home page: first-visit comprehension", () => {
     // Remodel: the friction line is Fable's "no sign-up, no
     // payment" wording.
     expect(src).toContain("Your first reading is free, no sign-up, no payment.");
-    // UX audit Phase 2, F10: the fourth card says "First free" and
-    // "Then 100 credits" in the body (credit cutover).
+    // UX audit Phase 2, F10: the fourth card says "First free" when
+    // freeAvailable is true, and "100 credits" once used (Fix 8), with
+    // "Then 100 credits." in the body.
     expect(src).toContain("First free");
     expect(src).toContain("Then 100 credits.");
+    expect(src).toContain('cost: freeAvailable ? "First free" : "100 credits"');
+    expect(src).not.toContain('cost: "First free"');
   });
 
   it("states what costs credits", () => {
