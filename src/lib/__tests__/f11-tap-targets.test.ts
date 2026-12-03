@@ -69,4 +69,13 @@ describe("F11: tap targets are at least 44px", () => {
     expect(footer).toContain("inline-flex min-h-11 items-center py-2 text-cream/80");
     expect(footer).not.toContain('className="inline-block py-2 text-cream/80');
   });
+
+  it("mobile drawer BranchedMenu rows and section headers are at least 44px", () => {
+    const menu = src("src/components/BranchedMenu.tsx");
+    const header = src("src/components/Header.tsx");
+    expect(menu).toContain("rowHeight = 44,");
+    expect(menu).toContain("[height:var(--bm-row)]");
+    expect(menu).toContain("flex min-h-11 cursor-pointer items-center");
+    expect(header).not.toMatch(/rowHeight=\{/);
+  });
 });

@@ -94,7 +94,7 @@ const BranchedMenu: React.FC<BranchedMenuProps> = ({
   accentColor = 'var(--color-gold)',
   lineColor = 'color-mix(in srgb, var(--color-gold) 35%, transparent)',
   width = 240,
-  rowHeight = 36,
+  rowHeight = 44,
   indent = 40,
   trunk = 14,
   radius = 10,
@@ -214,7 +214,7 @@ const BranchedMenu: React.FC<BranchedMenuProps> = ({
                 heads.current[i] = el;
               }}
               type="button"
-              className="m-0 block cursor-pointer border-0 bg-transparent py-[9px] text-left font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-goldbright [color:var(--bm-muted)] [font-family:inherit] [font-size:calc(var(--bm-font)+1px)] [-webkit-tap-highlight-color:transparent] [transition:color_200ms_ease] group-data-[open]/section:[color:var(--bm-ink)] data-[active]:[color:var(--bm-ink)] hover:[color:var(--bm-ink)]"
+              className="m-0 flex min-h-11 cursor-pointer items-center border-0 bg-transparent py-2 text-left font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-goldbright [color:var(--bm-muted)] [font-family:inherit] [font-size:calc(var(--bm-font)+1px)] [-webkit-tap-highlight-color:transparent] [transition:color_200ms_ease] group-data-[open]/section:[color:var(--bm-ink)] data-[active]:[color:var(--bm-ink)] hover:[color:var(--bm-ink)]"
               aria-expanded={kids ? isOpen : undefined}
               aria-current={leafActive ? 'true' : undefined}
               data-active={leafActive ? '' : undefined}
