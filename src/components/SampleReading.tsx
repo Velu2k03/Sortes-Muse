@@ -48,7 +48,7 @@ export default function SampleReading({ collapsed = false }: { collapsed?: boole
   const body = (
     <motion.div
       key={`${revealKey}-b`}
-      initial={hide ? { opacity: 0, y: 24 } : false}
+      initial={hide ? { opacity: 1, y: 24 } : false}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-60px" }}
       transition={{ duration: 0.25, ease: "easeOut" }}
@@ -121,7 +121,7 @@ export default function SampleReading({ collapsed = false }: { collapsed?: boole
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <motion.div
           key={`${revealKey}-a`}
-          initial={hide ? { opacity: 0, y: 24 } : false}
+          initial={hide ? { opacity: 1, y: 24 } : false}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-60px" }}
           transition={{ duration: 0.25, ease: "easeOut" }}

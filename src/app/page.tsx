@@ -35,26 +35,26 @@ import HeroVideo from "@/components/HeroVideo";
 // cursor glow, the TarotFan scroll fan, and the OrbitImages carousel.
 // Orb stays: it is the slow ambient hero background, not a competing
 // gimmick, and it is static under prefers-reduced-motion.
-// AF-033: the hidden initial state is applied only after mount and never
-// under reduced motion, so server HTML (and no-JS) renders visible.
+// AF-033 + Fix 4: sections stay at opacity 1 at rest (never hidden behind
+// invisible scroll-reveal voids on jump/fast scrolls or full-page renders).
+// Subtle y-settle runs only after mount and never under reduced motion.
 const fadeUpFor = (hide: boolean) => ({
-  initial: hide ? { opacity: 0, y: 24 } : (false as const),
+  initial: hide ? { opacity: 1, y: 24 } : (false as const),
   whileInView: { opacity: 1, y: 0 },
   viewport: { once: true, margin: "-60px" },
   transition: { duration: 0.25, ease: "easeOut" as const },
 });
-// Layout fix Run D: one authored entrance per section, not one identical
-// fadeUp on all three. Intro keeps fadeUp (24px, 0.25s), steps fade in
-// with no rise (0.25s), daily rises gently (12px, 0.2s). All within the
-// 150-250ms guide, same hide/reduced-motion handling as fadeUpFor.
+// Layout fix Run D + Fix 4: intro rises subtly (24px, 0.25s), steps stay
+// static at full opacity, daily rises gently (12px, 0.2s). All stay visible
+// at opacity: 1 from first paint.
 const fadeInFor = (hide: boolean) => ({
-  initial: hide ? { opacity: 0 } : (false as const),
+  initial: hide ? { opacity: 1 } : (false as const),
   whileInView: { opacity: 1 },
   viewport: { once: true, margin: "-60px" },
   transition: { duration: 0.25, ease: "easeOut" as const },
 });
 const riseSoftFor = (hide: boolean) => ({
-  initial: hide ? { opacity: 0, y: 12 } : (false as const),
+  initial: hide ? { opacity: 1, y: 12 } : (false as const),
   whileInView: { opacity: 1, y: 0 },
   viewport: { once: true, margin: "-60px" },
   transition: { duration: 0.2, ease: "easeOut" as const },
