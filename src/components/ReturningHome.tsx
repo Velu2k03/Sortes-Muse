@@ -158,7 +158,50 @@ export default function ReturningHome() {
       .catch(() => {});
   }, []);
 
-  if (!loaded) return null;
+  if (!loaded) {
+    return (
+      <section
+        className="mx-auto max-w-6xl px-4 py-12 sm:px-6"
+        aria-busy="true"
+        aria-label="Loading your home"
+      >
+        <div aria-hidden="true">
+          <div className="h-10 w-64 max-w-full rounded-2xl border border-gold/15 bg-panel/60 sm:h-12 sm:w-80" />
+          <div className="mt-2 h-5 w-44 rounded-lg border border-gold/15 bg-panel/60" />
+
+          <div className="mt-8 flex flex-col gap-6 sm:flex-row sm:items-start">
+            <div className="h-48 w-28 shrink-0 rounded-xl border border-gold/15 bg-panel/60 sm:h-56 sm:w-32" />
+            <div className="flex-1 space-y-3">
+              <div className="h-4 w-24 rounded-lg border border-gold/15 bg-panel/60" />
+              <div className="h-9 w-56 max-w-full rounded-xl border border-gold/15 bg-panel/60 sm:h-10" />
+              <div className="h-5 w-full max-w-md rounded-lg border border-gold/15 bg-panel/60" />
+              <div className="mt-1 h-5 w-32 rounded-lg border border-gold/15 bg-panel/60" />
+            </div>
+          </div>
+
+          <div className="mt-8 h-14 w-64 max-w-full rounded-2xl border border-gold/15 bg-panel/60" />
+          <div className="mt-3 h-5 w-48 rounded-lg border border-gold/15 bg-panel/60" />
+
+          <div className="mt-12 h-9 w-48 rounded-xl border border-gold/15 bg-panel/60 sm:h-10" />
+          <div className="mt-6 grid gap-4 sm:grid-cols-2">
+            <div className="rounded-2xl border border-gold/15 bg-panel/60 p-6">
+              <div className="h-4 w-24 rounded bg-cream/10" />
+              <div className="mt-3 h-5 w-48 max-w-full rounded bg-cream/10" />
+              <div className="mt-2 h-4 w-full max-w-sm rounded bg-cream/10" />
+              <div className="mt-3 h-5 w-20 rounded bg-cream/10" />
+            </div>
+            <div className="rounded-2xl border border-gold/15 bg-panel/60 p-6">
+              <div className="h-4 w-40 rounded bg-cream/10" />
+              <div className="mt-3 h-5 w-56 max-w-full rounded bg-cream/10" />
+            </div>
+          </div>
+
+          <div className="mt-8 h-5 w-80 max-w-full rounded-lg border border-gold/15 bg-panel/60" />
+          <div className="mt-4 h-5 w-36 rounded-lg border border-gold/15 bg-panel/60" />
+        </div>
+      </section>
+    );
+  }
   const now = new Date();
   const greeting = greetingFor(now);
   const name = firstName ? `, ${firstName}` : "";
