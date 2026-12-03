@@ -229,7 +229,7 @@ export default function SpreadsPage({
                 <>
                   <Link
                     href="/pricing"
-                    className="btn-ghost mt-4 rounded-xl border border-gold/30 px-4 py-3 text-center font-semibold"
+                    className="btn-ghost mt-4 block rounded-xl border border-gold/30 px-4 py-3 text-center font-semibold"
                   >
                     Get credits to begin
                   </Link>
@@ -314,7 +314,7 @@ export default function SpreadsPage({
         </p>
         <Link
           href="/pricing"
-          className="btn-ghost mt-4 rounded-xl px-6 py-3 text-sm font-semibold"
+          className="btn-ghost mt-4 inline-block rounded-xl px-6 py-3 text-sm font-semibold"
         >
           Top up credits
         </Link>

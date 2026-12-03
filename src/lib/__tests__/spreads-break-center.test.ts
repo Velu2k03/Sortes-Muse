@@ -74,12 +74,11 @@ describe("break the center, /spreads: headings and intros left-aligned", () => {
     // Button labels: text-center centers the label inside the
     // button, it is not a centered text block.
     expect(spreads).toContain("Get credits to begin");
-    expect(spreads).toContain(
-      'className="btn-ghost mt-4 rounded-xl border border-gold/30 px-4 py-3 text-center font-semibold"',
-    );
-    expect(spreads).toContain(
-      'className="btn-ghost mt-4 block rounded-xl border border-gold/30 px-4 py-3 text-center font-semibold"',
-    );
+    expect(
+      spreads.match(
+        /className="btn-ghost mt-4 block rounded-xl border border-gold\/30 px-4 py-3 text-center font-semibold"/g,
+      ) ?? [],
+    ).toHaveLength(2);
   });
 
   it("exactly 4 text-center uses remain: two callout panels, two button labels", () => {
