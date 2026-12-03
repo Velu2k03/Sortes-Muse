@@ -210,8 +210,8 @@ export default function SpreadsPage({
                   no-wrap row. The row now wraps, and the title may
                   shrink, so the price drops below instead of
                   overlapping. */}
-              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                <h2 className="min-w-0 flex-1 break-words font-display text-3xl text-cream">{s.name}</h2>
+              <div className="flex flex-col gap-1 sm:flex-row sm:flex-wrap sm:items-baseline sm:justify-between sm:gap-x-3">
+                <h2 className="font-display text-2xl text-cream sm:text-3xl">{s.name}</h2>
                 <p className="shrink-0 whitespace-nowrap font-display text-xl text-goldbright">
                   {s.slug === "quick-insight" && freeAvailable ? "Free" : creditsLabel(spreadCost(s.slug))}
                 </p>
