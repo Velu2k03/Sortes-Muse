@@ -186,7 +186,7 @@ describe("url-state-sync: /spreads/[slug] step, deliberately not synced", () => 
   });
   it("the intake step is derived from answers, so no URL step exists there either", () => {
     const intake = src("src/app/intake/[slug]/useIntakeFlow.ts");
-    expect(intake).toContain('useState<Step>("category")');
+    expect(intake).toContain("useState<Step>(config.initialStep)");
     expect(intake).not.toContain("?step=");
   });
   it("/oracles is untouched: it already syncs purchase=success", () => {

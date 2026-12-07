@@ -10,6 +10,7 @@ import type { SupportPanel as SupportPanelData } from "@/lib/safety";
 import TarotCard from "@/components/TarotCard";
 import SlideCommit from "@/components/SlideCommit";
 import { INTAKE_CATEGORIES, SENSITIVE_KEYS, getCategory } from "@/lib/intake";
+import type { SpreadStepDot } from "@/lib/spread-intake";
 import { BRAND } from "@/lib/brand";
 import { peekHeroQuestion } from "@/lib/storage";
 import type { DrawnCard } from "@/lib/types";
@@ -165,11 +166,10 @@ export function CategoryStep({ f }: { f: IntakeState }) {
             }}
             className={`rounded-2xl border border-gold/25 bg-panel/60 p-5 text-left transition hover:-translate-y-0.5 hover:border-gold/60${
               // UX audit Phase 2, F21: 5 cards in a 2-column grid
-              // orphaned the last one alone on row 3. The last card
-              // spans both columns and centers at half width, so the
-              // grid reads 2 + 2 + 1 centered instead of 2 + 2 + 1
-              // stranded left. Single column below sm is unaffected.
-              i === INTAKE_CATEGORIES.length - 1
+              // orphaned the last one alone on row 3. When the count
+              // is odd, the last card spans both columns and centers
+              // at half width; when even (6 categories), every row has 2.
+              INTAKE_CATEGORIES.length % 2 === 1 && i === INTAKE_CATEGORIES.length - 1
                 ? " sm:col-span-2 sm:mx-auto sm:w-1/2"
                 : ""
             }`}
@@ -185,8 +185,12 @@ export function CategoryStep({ f }: { f: IntakeState }) {
 
 /** Step 2: the category's fields, the story (optional), and the question. Intake fields restored 2026-11-17 (Velu): Batch 3b had cut the category fields to the question only. */
 export function FormStep({ f, category }: { f: IntakeState; category: IntakeCategory }) {
-  const { setStep, answers, set, story, setStory, question, setQuestion, setOriginalQuestion, setSuggestionDismissed, firstMissingField } = f;
+  const { setStep, answers, set, story, setStory, question, setQuestion, setOriginalQuestion, setSuggestionDismissed, firstMissingField, error, beginDraw } = f;
   const headingRef = useStepFocus<HTMLHeadingElement>();
+  const isQuick = f.config.mode === "quick";
+  const isLocked = f.config.mode === "locked";
+  const formStepNumber = f.config.stepOrder.indexOf("form") + 1;
+  const hasFirstNameField = category.fields.some((field) => field.key === "yourName");
   // Batch 3.1 (#45/#46): the question error is shown inline under the
   // field, and the field is focused, instead of disabling the button.
   const questionRef = useRef<HTMLTextAreaElement>(null);
@@ -199,18 +203,37 @@ export function FormStep({ f, category }: { f: IntakeState; category: IntakeCate
   return (
     <>
       <p className="text-left text-sm text-gold">
-        Step 2 of 4
+        Step {formStepNumber} of {f.config.stepOrder.length}
       </p>
       <h1 ref={headingRef} tabIndex={-1} className="mt-3 scroll-mt-32 text-left font-display text-4xl text-goldbright outline-none!">
-        {category.name}
+        {isQuick ? f.spread.name : category.name}
       </h1>
       <p className="mt-3 max-w-md text-left text-sm text-cream/75">
-        Tell us what&apos;s going on. Your story goes to the AI for
-        this reading only and is not stored.{" "}
-        {category.key === "love"
+        {isQuick ? (
+          <>One card for one question. Your background goes to the AI for this reading only and is not stored.</>
+        ) : (
+          <>Tell us what&apos;s going on. Your story goes to the AI for this reading only and is not stored.</>
+        )}{" "}
+        {hasFirstNameField
           ? "Your question, first name, and category are saved to your journal."
           : "Your question and category are saved to your journal."}
       </p>
+
+      {isQuick && (
+        <div className="mt-4 rounded-2xl border border-gold/25 bg-panel/60 p-4 text-left text-sm">
+          <p className="font-medium text-cream">
+            {f.isFreeAvailable
+              ? "Cost: Free · your first Quick Insight, no credits needed"
+              : `Cost: ${creditsLabel(readingCostForSpreadCards(f.spread.cards))} · only charged when your reading is ready`}
+          </p>
+          <p className="mt-1 text-xs text-mist">
+            Want a deeper 3-card Love or Career spread?{" "}
+            <Link href="/spreads" className="font-semibold text-goldbright underline underline-offset-4">
+              Browse spreads
+            </Link>
+          </p>
+        </div>
+      )}
 
       {category.key === "health" && (
         <div className="mt-6 rounded-2xl border border-gold/40 bg-gold/10 p-4 text-sm leading-relaxed text-cream/85">
@@ -339,7 +362,9 @@ export function FormStep({ f, category }: { f: IntakeState; category: IntakeCate
           />
           {questionError && (
             <p id="intake-question-error" role="alert" className="mt-2 text-sm text-red-300">
-              Please write your question first, then review your reading.
+              {isQuick
+                ? "Please write your question first, then draw your card."
+                : "Please write your question first, then review your reading."}
             </p>
           )}
           <p className="mt-2 text-xs text-mist">Ask like this, or tap one to start from it:</p>
@@ -355,14 +380,37 @@ export function FormStep({ f, category }: { f: IntakeState; category: IntakeCate
         </div>
       </div>
 
+      {isQuick && error && (
+        <p role="alert" className="mt-4 rounded-xl border border-red-400/40 bg-red-500/10 p-3 text-sm alert-error-text">
+          {error}
+          {isBalanceStop(error) && (
+            <>
+              {" "}
+              <Link href="/pricing" className="font-semibold text-goldbright underline underline-offset-4">
+                Get credits
+              </Link>
+            </>
+          )}
+        </p>
+      )}
+
       <div className="mt-8 flex gap-3">
-        <button
-          type="button"
-          onClick={() => setStep("category")}
-          className="btn-ghost rounded-xl px-6 py-3.5 font-semibold"
-        >
-          Back
-        </button>
+        {isQuick || isLocked ? (
+          <Link
+            href="/spreads"
+            className="btn-ghost inline-flex min-h-11 items-center justify-center rounded-xl px-6 py-3.5 font-semibold"
+          >
+            All spreads
+          </Link>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setStep("category")}
+            className="btn-ghost rounded-xl px-6 py-3.5 font-semibold"
+          >
+            Back
+          </button>
+        )}
         {/* Batch 3.1 (#45/#46): the button stays enabled. An empty
             question shows the inline error under the field and focuses
             it, instead of a disabled control with no explanation. */}
@@ -393,11 +441,15 @@ export function FormStep({ f, category }: { f: IntakeState; category: IntakeCate
             setQuestionError(false);
             setOriginalQuestion(question);
             setSuggestionDismissed(false);
+            if (isQuick) {
+              beginDraw();
+              return;
+            }
             setStep("confirm");
           }}
           className="btn-gold flex-1 rounded-xl px-6 py-3.5 font-bold"
         >
-          Review my reading
+          {isQuick ? "✦ Draw my card" : "Review my reading"}
         </button>
       </div>
     </>
@@ -417,10 +469,11 @@ export function ConfirmStep({ f, category }: { f: IntakeState; category: IntakeC
   );
   const truncateDetail = (value: string) =>
     value.length > 140 ? `${value.slice(0, 140)}…` : value;
+  const confirmStepNumber = f.config.stepOrder.indexOf("confirm") + 1;
   return (
     <>
       <p className="text-sm text-gold">
-        Step 3 of 4
+        Step {confirmStepNumber} of {f.config.stepOrder.length}
       </p>
       <h1 ref={headingRef} tabIndex={-1} className="mt-3 scroll-mt-32 font-display text-4xl text-goldbright outline-none! sm:text-5xl">
         Check and draw
@@ -568,7 +621,7 @@ export function ImpressionStep({ f, drawnCards }: { f: IntakeState; drawnCards: 
   return (
     <>
       <p className="text-sm text-gold">
-        Your cards are drawn
+        {drawnCards.length === 1 ? "Your card is drawn" : "Your cards are drawn"}
       </p>
       <h1 ref={headingRef} tabIndex={-1} className="mt-3 scroll-mt-32 font-display text-4xl text-goldbright outline-none! sm:text-5xl">
         First, what do you see?
@@ -665,7 +718,7 @@ export function ImpressionStep({ f, drawnCards }: { f: IntakeState; drawnCards: 
       <div className="mx-auto mt-8 flex max-w-md gap-3">
         <button
           type="button"
-          onClick={() => setStep("confirm")}
+          onClick={() => setStep(f.config.skipsConfirm ? "form" : "confirm")}
           className="btn-ghost rounded-xl px-6 py-3.5 font-semibold"
         >
           Back
@@ -906,10 +959,16 @@ export function SupportStep({ children }: { children: ReactNode }) {
   );
 }
 
-export function StepDots({ step }: { step: Step }) {
-  const order: Step[] = ["category", "form", "confirm", "processing"];
-  const labels = ["Area", "Story", "Confirm", "Reading"];
-  const current = order.indexOf(step);
+export function StepDots({
+  step,
+  order = ["category", "form", "confirm", "processing"],
+  labels = ["Area", "Story", "Confirm", "Reading"],
+}: {
+  step: Step;
+  order?: SpreadStepDot[];
+  labels?: string[];
+}) {
+  const current = order.indexOf(step as SpreadStepDot);
   return (
     <ul className="mb-8 flex items-center justify-center gap-2" role="list" aria-label="Reading steps">
       {order.map((s, i) => (

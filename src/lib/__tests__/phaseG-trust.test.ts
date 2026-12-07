@@ -112,9 +112,9 @@ function generateBody(spreadSlug: string) {
     spreadSlug,
     claimFree: false,
     cards: [
-      { cardId: "major-00", reversed: false, position: "Present", positionKey: "present", name: "The Fool" },
-      { cardId: "major-01", reversed: false, position: "Challenge", positionKey: "challenge", name: "The Magician" },
-      { cardId: "major-02", reversed: false, position: "Outcome", positionKey: "outcome", name: "The High Priestess" },
+      { cardId: "major-00", reversed: false, position: "Past", positionKey: "past", name: "The Fool" },
+      { cardId: "major-01", reversed: false, position: "Present", positionKey: "present", name: "The Magician" },
+      { cardId: "major-02", reversed: false, position: "Future", positionKey: "future", name: "The High Priestess" },
     ],
     intake: {
       category: "general",

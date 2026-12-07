@@ -5,7 +5,7 @@ import { getReadingForUser, getUserById, hasUsedFreeReading, saveReadingWithSpen
 import { isUuid } from "@/lib/ids";
 import cardsData from "@/data/cards.json";
 import { getCategory, SENSITIVE_KEYS } from "@/lib/intake";
-import { getSpread } from "@/lib/tarot";
+import { validateSpreadDraw } from "@/lib/spread-intake";
 import { computeSpreadFacts, type FactCard } from "@/lib/spread-facts";
 import { generateChatStream } from "@/lib/ai";
 import { sseEvent, sseResponse } from "@/lib/sse-server";
@@ -285,6 +285,12 @@ export async function POST(req: NextRequest) {
     });
   }
 
+  const spreadCheck = validateSpreadDraw(body.spreadSlug, cards, intake.category);
+  if (!spreadCheck.ok) {
+    return NextResponse.json({ error: spreadCheck.error }, { status: 400 });
+  }
+  const { spread, category: validCategory } = spreadCheck;
+
   const firstName = (intake.firstName || "friend").slice(0, 40);
   const apiKey = process.env.OPENROUTER_API_KEY;
 
@@ -300,7 +306,7 @@ export async function POST(req: NextRequest) {
   // generation) records the used free reading; nothing from the body is
   // trusted. Every other guest request has no server account to charge,
   // so it is refused before any model call.
-  const isQuickInsight = body.spreadSlug === "quick-insight";
+  const isQuickInsight = spread.slug === "quick-insight";
   const serverFree =
     session && isQuickInsight
       ? !(await hasUsedFreeReading(session.userId))
@@ -400,26 +406,8 @@ export async function POST(req: NextRequest) {
     })
     .filter((c): c is FactCard => c !== null);
   const factsSummary = computeSpreadFacts(factCards).summary;
-  let spreadLabel = body.spreadSlug ?? "custom spread";
-  try {
-    if (body.spreadSlug) spreadLabel = `${getSpread(body.spreadSlug).name} (${body.spreadSlug})`;
-  } catch {
-    // Unknown slug: keep the raw slug as the label.
-  }
-
-  // Phase 2 batch 3: the flag-aware cost of this reading. The
-  // spread names the product (1-card 100, 3-card 200, celtic-cross
-  // 300 once the flag is ON; 1 while it is OFF). An unknown slug
-  // falls back to the drawn card count, so a custom spread is
-  // priced by what was actually drawn.
-  const readingCost = (() => {
-    try {
-      if (body.spreadSlug) return readingCostForSpreadCards(getSpread(body.spreadSlug).cards);
-    } catch {
-      // Unknown slug: fall through to the card count.
-    }
-    return readingCostForSpreadCards(cards.length);
-  })();
+  const spreadLabel = `${spread.name} (${spread.slug})`;
+  const readingCost = readingCostForSpreadCards(spread.cards);
 
   // Phase 6 (N5): check the balance BEFORE calling the model. A
   // signed-in user with 0 credits and no free use got a full model
@@ -455,7 +443,12 @@ export async function POST(req: NextRequest) {
       {
         apiKey: apiKey ?? "",
         system: buildSystemPrompt(firstName, taglish, isHealth, isFinances),
-        user: buildUserPrompt(cards, intake, spreadLabel, factsSummary),
+        user: buildUserPrompt(
+          cards,
+          { ...intake, category: validCategory.key, categoryName: validCategory.name },
+          spreadLabel,
+          factsSummary,
+        ),
         temperature: 0.8,
         maxTokens: 1200,
         validate: (text) => validateReading(text, cards, intake.question),
@@ -511,31 +504,24 @@ export async function POST(req: NextRequest) {
     // the same transaction spends one Oracle instead (free: false); if the
     // balance cannot cover it nothing is written and the text is withheld.
     if (session) {
-      const spreadName = (() => {
-        try {
-          return getSpread(body.spreadSlug ?? "").name;
-        } catch {
-          return body.spreadSlug ?? "Reading";
-        }
-      })();
       const question = intake.question.trim();
       const original = typeof body.originalQuestion === "string" ? body.originalQuestion.trim().slice(0, 300) : "";
       const firstWord = (intake.firstImpression ?? "").trim().split(/\s+/)[0] ?? "";
       const reading = {
         id: body.readingId ?? randomUUID(),
         createdAt: new Date().toISOString(),
-        spreadSlug: body.spreadSlug ?? "custom",
-        spreadName: `${spreadName} · ${intake.categoryName}`,
-        cards: cards.map((c) => ({
+        spreadSlug: spread.slug,
+        spreadName: `${spread.name} · ${validCategory.name}`,
+        cards: cards.map((c, idx) => ({
           cardId: c.cardId,
           reversed: c.reversed,
           position: c.position,
-          positionKey: (c as { positionKey?: string }).positionKey ?? "",
+          positionKey: spread.positions[idx]?.key ?? "",
         })),
         interpretation: finalText,
         aiGenerated: true,
         model: generated.model,
-        category: intake.categoryName,
+        category: validCategory.name,
         question,
         originalQuestion: original && original !== question ? original : undefined,
         firstImpression: firstWord || undefined,

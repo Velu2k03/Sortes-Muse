@@ -96,8 +96,13 @@ export const SPREADS: Spread[] = [
   },
 ];
 
+export function findSpread(slug: string | undefined): Spread | null {
+  if (!slug) return null;
+  return SPREADS.find((s) => s.slug === slug) ?? null;
+}
+
 export function getSpread(slug: string): Spread {
-  const spread = SPREADS.find((s) => s.slug === slug);
+  const spread = findSpread(slug);
   if (!spread) throw new Error(`Unknown spread: ${slug}`);
   return spread;
 }

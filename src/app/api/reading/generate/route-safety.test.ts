@@ -15,10 +15,12 @@ vi.mock("@/lib/auth", () => ({
 }));
 
 import { POST } from "@/app/api/reading/generate/route";
+import { CARDS } from "@/lib/cards";
 import { getUserById, hasUsedFreeReading, saveReadingWithSpend } from "@/lib/db";
 import { getSession, guestFreeUsed } from "@/lib/auth";
 import { resetRateLimits } from "@/lib/rateLimit";
 import { FINANCES_CLOSE, HEALTH_CLOSE } from "@/lib/safety";
+import { SPREADS } from "@/lib/tarot";
 import { openRouterStreamResponse, readRouteSse } from "@/lib/__tests__/sse-helpers";
 
 const mockedGetUserById = vi.mocked(getUserById);
@@ -51,15 +53,26 @@ function req(body: unknown, ip: string): NextRequest {
 }
 
 function body(question: string, opts: { category?: string; categoryName?: string; story?: string; spreadSlug?: string } = {}) {
+  const category = opts.category ?? "general";
+  const spreadSlug =
+    opts.spreadSlug ?? (category === "general" ? "quick-insight" : "past-present-future");
+  const spread = SPREADS.find((s) => s.slug === spreadSlug);
+  const cards = spread
+    ? spread.positions.map((pos, i) => ({
+        cardId: CARDS[i].id,
+        reversed: false,
+        position: pos.label,
+        positionKey: pos.key,
+        name: CARDS[i].name,
+      }))
+    : [
+        { cardId: "major-00", reversed: false, position: "Present", positionKey: "present", name: "The Fool" },
+      ];
   return {
-    spreadSlug: opts.spreadSlug ?? "quick-insight",
-    cards: [
-      { cardId: "major-00", reversed: false, position: "Present", positionKey: "present", name: "The Fool" },
-      { cardId: "major-01", reversed: false, position: "Challenge", positionKey: "challenge", name: "The Magician" },
-      { cardId: "major-02", reversed: false, position: "Outcome", positionKey: "outcome", name: "The High Priestess" },
-    ],
+    spreadSlug,
+    cards,
     intake: {
-      category: opts.category ?? "general",
+      category,
       categoryName: opts.categoryName ?? "General",
       firstName: "friend",
       answers: {},
@@ -211,9 +224,9 @@ describe("POST /api/reading/generate — Batch 1 safety", () => {
       expect(mockedSave).toHaveBeenCalledWith(
         "u1",
         expect.objectContaining({ interpretation: expect.stringContaining(FINANCES_CLOSE) }),
-        true,
+        false,
         undefined,
-        100
+        200
       );
     });
 

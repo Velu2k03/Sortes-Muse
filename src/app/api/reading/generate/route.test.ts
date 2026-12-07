@@ -14,9 +14,11 @@ vi.mock("@/lib/auth", () => ({
 }));
 
 import { POST, validateReading } from "@/app/api/reading/generate/route";
+import { CARDS } from "@/lib/cards";
 import { getUserById, hasUsedFreeReading, saveReadingWithSpend } from "@/lib/db";
 import { getSession, guestFreeUsed, setGuestFreeUsed } from "@/lib/auth";
 import { RATE_LIMITS, resetRateLimits, ipLimitKey, isRateLimited, recordRateLimit } from "@/lib/rateLimit";
+import { SPREADS } from "@/lib/tarot";
 import { openRouterStreamResponse, readRouteSse } from "@/lib/__tests__/sse-helpers";
 
 const mockedGetUserById = vi.mocked(getUserById);
@@ -33,7 +35,7 @@ const READING_TEXT = [
   "Dear friend, your question about what to focus on next sits at the heart of this reading, and the cards answer it together rather than one by one.",
   "The Fool opens the draw with a reminder that a beginning does not need a map, only a willing first step and an honest look at what you carry. The road ahead is not asking you to have it all worked out. It is asking you to notice which direction your attention keeps returning to, and to trust that return as information rather than restlessness.",
   "The Magician follows with focus and craft, showing that the tools you need are already in your hands and that the work now is choosing where to aim them. This is the card of gathering what is scattered and putting it to use. Your next step is smaller than the decision you are afraid of, and the Magician insists that the small step counts as real progress, not as a rehearsal for it.",
-  "The High Priestess closes the draw with quiet counsel: some answers arrive by waiting and listening, not by pushing, and your own attention is the most reliable guide you have. She does not hurry you. She asks you to keep one evening free of noise and notice what surfaces when nothing is demanding an answer from you.",
+  "The High Priestess closes the core triad with quiet counsel: some answers arrive by waiting and listening, not by pushing, and your own attention is the most reliable guide you have. Alongside her, The Empress reminds you to tend what is already growing, while The Emperor asks for steady boundaries and simple daily structure so your energy is not spent everywhere at once.",
   "What stands out for your question is the movement from openness through skill to stillness, a sequence that asks you to begin, to shape, and then to listen before you judge the result. The tension in this draw is between starting before you feel ready and waiting until the picture is complete, and both cards are right in their own season.",
   "What you may be overlooking is how much of the next step is already in your hands. One practical step you could take this week is to choose a single small task from the change you are weighing and finish it before Friday, then notice what that finished task teaches you about the larger choice. What would change if you treated the next step as an experiment instead of a verdict?",
 ].join(" ");
@@ -49,17 +51,36 @@ function req(body: unknown, ip: string): NextRequest {
   });
 }
 
-function body(spreadSlug: string) {
+function body(spreadSlug: string, category?: string) {
+  const spread = SPREADS.find((s) => s.slug === spreadSlug);
+  const cards = spread
+    ? spread.positions.map((pos, i) => ({
+        cardId: CARDS[i].id,
+        reversed: false,
+        position: pos.label,
+        positionKey: pos.key,
+        name: CARDS[i].name,
+      }))
+    : [
+        { cardId: "major-00", reversed: false, position: "Past", positionKey: "past", name: "The Fool" },
+        { cardId: "major-01", reversed: false, position: "Present", positionKey: "present", name: "The Magician" },
+        { cardId: "major-02", reversed: false, position: "Future", positionKey: "future", name: "The High Priestess" },
+      ];
+  const resolvedCategory =
+    category ??
+    (spreadSlug === "love-insight" ? "love" : spreadSlug === "career-path" ? "career" : "general");
+  const categoryNames: Record<string, string> = {
+    general: "General",
+    love: "Love and Relationships",
+    career: "Career and Work",
+    finances: "Finances and Money",
+  };
   return {
     spreadSlug,
-    cards: [
-      { cardId: "major-00", reversed: false, position: "Present", positionKey: "present", name: "The Fool" },
-      { cardId: "major-01", reversed: false, position: "Challenge", positionKey: "challenge", name: "The Magician" },
-      { cardId: "major-02", reversed: false, position: "Outcome", positionKey: "outcome", name: "The High Priestess" },
-    ],
+    cards,
     intake: {
-      category: "general",
-      categoryName: "General",
+      category: resolvedCategory,
+      categoryName: categoryNames[resolvedCategory] ?? "General",
       firstName: "friend",
       answers: {},
       story: "I am at a crossroads and want clarity on my next step.",
@@ -264,7 +285,7 @@ describe("POST /api/reading/generate — first free Quick Insight", () => {
   // Item 1 regression: before the fix a guest got a full AI generation
   // for ANY spread (and a repeat Quick Insight) for free. Fails on
   // pre-fix main (200); now 401 before any model call.
-  it.each(["past-present-future", "celtic-cross", "three-card"])(
+  it.each(["past-present-future", "celtic-cross", "love-insight"])(
     "refuses a cookie-less guest on %s with 401 and no model call",
     async (slug) => {
       mockedGetSession.mockResolvedValue(null);
@@ -458,6 +479,44 @@ describe("POST /api/reading/generate — input validation (Phase 2, 2.4)", () =>
     const res = await POST(req(b, "10.0.1.4"));
     expect(res.status).toBe(400);
     expect((await res.json()).error).toContain("20");
+  });
+
+  it("rejects an unknown spreadSlug with 400 before auth or model calls", async () => {
+    const res = await POST(req(body("three-card"), "10.0.1.7"));
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toContain("Unknown or missing spreadSlug");
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+  });
+
+  it("rejects card-count spoofing (3 cards under quick-insight or 1 card under celtic-cross) with 400", async () => {
+    const spoofQuick = { ...body("quick-insight"), cards: body("past-present-future").cards };
+    const res1 = await POST(req(spoofQuick, "10.0.1.8"));
+    expect(res1.status).toBe(400);
+    expect((await res1.json()).error).toContain("requires exactly 1 card");
+
+    const spoofCross = { ...body("celtic-cross"), cards: body("quick-insight").cards };
+    const res2 = await POST(req(spoofCross, "10.0.1.9"));
+    expect(res2.status).toBe(400);
+    expect((await res2.json()).error).toContain("requires exactly 10 cards");
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+  });
+
+  it("rejects mismatched card position labels with 400", async () => {
+    const b = body("quick-insight");
+    b.cards[0].position = "Present";
+    const res = await POST(req(b, "10.0.1.10"));
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toContain("Drawn cards do not match spread positions");
+  });
+
+  it("rejects disallowed life-area categories on quick-insight or topic-locked spreads with 400", async () => {
+    const res1 = await POST(req(body("quick-insight", "love"), "10.0.1.11"));
+    expect(res1.status).toBe(400);
+    expect((await res1.json()).error).toContain("not valid for spread");
+
+    const res2 = await POST(req(body("love-insight", "finances"), "10.0.1.12"));
+    expect(res2.status).toBe(400);
+    expect((await res2.json()).error).toContain("not valid for spread");
   });
 });
 

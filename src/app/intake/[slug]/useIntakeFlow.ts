@@ -8,7 +8,8 @@ import { getSpread, drawCards } from "@/lib/tarot";
 import { getCard } from "@/lib/cards";
 import { suggestQuestionRewrite } from "@/lib/question-rewrite";
 import type { DrawnCard, Reading } from "@/lib/types";
-import { getCategory, SENSITIVE_KEYS, type IntakePayload } from "@/lib/intake";
+import { findCategory, getCategory, SENSITIVE_KEYS, type IntakePayload } from "@/lib/intake";
+import { spreadAllowsCategory, spreadIntakeConfig } from "@/lib/spread-intake";
 import {
   makeReading,
   pendingAttemptId,
@@ -46,9 +47,10 @@ export type Step = "category" | "form" | "confirm" | "impression" | "processing"
 export function useIntakeFlow(slug: string) {
   const router = useRouter();
   const spread = useMemo(() => getSpread(slug), [slug]);
+  const config = useMemo(() => spreadIntakeConfig(spread.slug), [spread.slug]);
   const { credits, persistReading, user, loading: authLoading, refresh, freeReadingAvailable, authFailed, refreshFreeStatus } = useAuth();
-  const [step, setStep] = useState<Step>("category");
-  const [categoryKey, setCategoryKey] = useState<string | null>(null);
+  const [step, setStep] = useState<Step>(config.initialStep);
+  const [categoryKey, setCategoryKey] = useState<string | null>(config.lockedCategory);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [story, setStory] = useState("");
   const [question, setQuestion] = useState("");
@@ -131,10 +133,10 @@ export function useIntakeFlow(slug: string) {
   // server charges. refreshFreeStatus only updates the flag; a failure
   // keeps the last known value instead of signing the user out.
   useEffect(() => {
-    if (step === "confirm" || step === "impression") {
+    if (step === "confirm" || step === "impression" || (config.skipsConfirm && step === "form")) {
       void refreshFreeStatus();
     }
-  }, [step, refreshFreeStatus]);
+  }, [step, config.skipsConfirm, refreshFreeStatus]);
   // Batch D (A3): generation needs sign-in unless this is a guest's free
   // Quick Insight. The gate shows BEFORE the category and story steps, so a
   // guest never writes a story they cannot submit. While the session is
@@ -175,13 +177,14 @@ export function useIntakeFlow(slug: string) {
       const d = heroQuestionSeenRef.current
         ? null
         : getIntakeDraft(slug);
-      if (d && d.categoryKey && getCategory(d.categoryKey)) {
-        setCategoryKey(d.categoryKey);
+      const draftCat = d?.categoryKey ? findCategory(d.categoryKey) : null;
+      if (d && draftCat && spreadAllowsCategory(slug, draftCat.key)) {
+        setCategoryKey(draftCat.key);
         // Intake fields restoration: keep only answer keys that
         // belong to this category, so a stale key from another
         // category never gates or leaks into the form.
         const knownKeys = new Set(
-          getCategory(d.categoryKey).fields.map((field) => field.key)
+          draftCat.fields.map((field) => field.key)
         );
         const safeDraftAnswers: Record<string, string> = {};
         for (const [k, v] of Object.entries(d.answers)) {
@@ -234,11 +237,17 @@ export function useIntakeFlow(slug: string) {
   const startOver = () => {
     clearIntakeDraft();
     clearPendingAttemptId(`intake:${slug}`);
-    setCategoryKey(null);
     setAnswers({});
     setStory("");
     setQuestion("");
-    setStep("category");
+    setError(null);
+    if (config.lockedCategory) {
+      setCategoryKey(config.lockedCategory);
+      setStep("form");
+    } else {
+      setCategoryKey(null);
+      setStep("category");
+    }
   };
 
   // M1.1: rule-based rewrite suggestion for the confirm step. Editing
@@ -602,7 +611,7 @@ export function useIntakeFlow(slug: string) {
   useEffect(() => () => dismissFailureToast(READING_FAILED), []);
 
   return {
-    spread, step, setStep, setCategoryKey, answers, setAnswers, story, setStory,
+    spread, config, step, setStep, setCategoryKey, answers, setAnswers, story, setStory,
     question, setQuestion, setOriginalQuestion, suggestionDismissed,
     setSuggestionDismissed, drawnCards, impression, setImpression, error,
     processingLine, processingComplete, streamedText, streamingModel, support, busy, generationFailed,

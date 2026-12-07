@@ -15,9 +15,19 @@ vi.mock("@/lib/output-validation", async (orig) => ({
 }));
 
 import { POST } from "@/app/api/reading/generate/route";
+import { CARDS } from "@/lib/cards";
+import { SPREADS } from "@/lib/tarot";
 import { openRouterStreamResponse, readRouteSse } from "@/lib/__tests__/sse-helpers";
 import { getReadingForUser, getUserById, hasUsedFreeReading, saveReadingWithSpend } from "@/lib/db";
 import { getSession } from "@/lib/auth";
+
+const CELTIC_CARDS = SPREADS.find((s) => s.slug === "celtic-cross")!.positions.map((pos, i) => ({
+  cardId: CARDS[i].id,
+  reversed: false,
+  position: pos.label,
+  positionKey: pos.key,
+  name: CARDS[i].name,
+}));
 
 const ID = "6f1c2d3e-4a5b-4c6d-8e7f-0a1b2c3d4e5f";
 function req(readingId: unknown, ip: string): NextRequest {
@@ -27,7 +37,7 @@ function req(readingId: unknown, ip: string): NextRequest {
     body: JSON.stringify({
       spreadSlug: "celtic-cross",
       readingId,
-      cards: [{ cardId: "major-00", reversed: false, position: "Present", name: "The Fool" }],
+      cards: CELTIC_CARDS,
       intake: { category: "general", categoryName: "General", firstName: "friend", answers: {}, story: "A story.", question: "What next?" },
     }),
   });

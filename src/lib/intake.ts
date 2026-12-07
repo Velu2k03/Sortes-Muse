@@ -20,10 +20,24 @@ export interface IntakeCategory {
 }
 
 /**
- * Fields marked `sensitive` in the API layer (birthdays) are collected for
- * context but NEVER sent to the AI model and never stored.
+ * General + five life-area intake definitions.
+ * Quick Insight locks to "general"; topic spreads lock to their matching area;
+ * open multi-card spreads offer all six.
  */
 export const INTAKE_CATEGORIES: IntakeCategory[] = [
+  {
+    key: "general",
+    name: "General",
+    tagline: "Any question on your mind, in your own words.",
+    fields: [
+      { key: "yourName", label: "Your first name (optional)", type: "text", placeholder: "e.g. Maya" },
+    ],
+    examples: [
+      "What should I focus on next?",
+      "What am I not seeing clearly in this situation?",
+      "What small step would help me move forward this week?",
+    ],
+  },
   {
     key: "love",
     name: "Love and Relationships",
@@ -37,14 +51,6 @@ export const INTAKE_CATEGORIES: IntakeCategory[] = [
       { key: "nickname", label: "A nickname for them (optional)", type: "text", placeholder: "How you fondly refer to them" },
       { key: "yourAge", label: "Your age (optional)", type: "text", placeholder: "e.g. 28" },
       { key: "partnerAge", label: "Their age (optional)", type: "text", placeholder: "e.g. 30" },
-      {
-        key: "yourBirthday", label: "Your birthday (optional)", type: "date",
-        hint: "Stays on your device. Never sent to the AI.",
-      },
-      {
-        key: "partnerBirthday", label: "Their birthday (optional)", type: "date",
-        hint: "Stays on your device. Never sent to the AI.",
-      },
       {
         key: "relationshipStatus", label: "Relationship status", type: "select", required: true,
         options: ["Single", "Dating", "In a relationship", "Engaged", "Married", "Separated", "Divorced", "It's complicated", "Other"],
@@ -129,8 +135,13 @@ export const INTAKE_CATEGORIES: IntakeCategory[] = [
   },
 ];
 
+export function findCategory(key: string | undefined): IntakeCategory | null {
+  if (!key) return null;
+  return INTAKE_CATEGORIES.find((c) => c.key === key) ?? null;
+}
+
 export function getCategory(key: string): IntakeCategory {
-  const c = INTAKE_CATEGORIES.find((c) => c.key === key);
+  const c = findCategory(key);
   if (!c) throw new Error(`Unknown intake category: ${key}`);
   return c;
 }

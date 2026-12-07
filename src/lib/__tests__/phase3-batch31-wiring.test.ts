@@ -46,9 +46,10 @@ describe("Phase 3 Batch 3.1 intake form and no dead end", () => {
     const server = src("src/app/api/reading/generate/route.ts");
     expect(server).toContain('error: insufficientBalanceMessage(readingCost, "reading")');
     expect(steps).toContain('error.startsWith("You need ")');
-    // Both error alerts offer the link when the error is a balance stop.
+    // Every intake error alert (FormStep quick draw, ConfirmStep, ImpressionStep)
+    // offers the Get credits link when the error is a balance stop.
     const links = steps.match(/isBalanceStop\(error\)[\s\S]*?Get credits/g) ?? [];
-    expect(links.length).toBe(2);
+    expect(links.length).toBe(3);
     expect(steps).toContain('href="/pricing"');
   });
 

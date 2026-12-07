@@ -66,7 +66,7 @@ describe("break the center, /intake/[slug]: headings and intros left-aligned", (
   it("FormStep heading block is left-aligned, h1 focus handling untouched", () => {
     const steps = src("src/app/intake/[slug]/IntakeSteps.tsx");
     expect(steps).toContain(
-      '<p className="text-left text-sm text-gold">\n        Step 2 of 4',
+      '<p className="text-left text-sm text-gold">\n        Step {formStepNumber} of {f.config.stepOrder.length}',
     );
     // The h1 keeps tabIndex={-1} and outline-none!; only its
     // alignment changes from text-center to text-left.

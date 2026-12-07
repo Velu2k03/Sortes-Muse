@@ -112,7 +112,7 @@ describe("hung Upstash getRemaining: routes answer in ~1s on the memory decision
           "/api/reading/generate",
           {
             spreadSlug: "quick-insight",
-            cards: [{ cardId: "major-00", reversed: false, position: "Present", positionKey: "present", name: "The Fool" }],
+            cards: [{ cardId: "major-00", reversed: false, position: "Insight", positionKey: "insight", name: "The Fool" }],
             intake: { category: "general", categoryName: "General", firstName: "friend", answers: {}, story: "A story about a choice.", question: "What next?" },
           },
           ip

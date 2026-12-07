@@ -40,7 +40,13 @@ export default function IntakeFlow({ slug }: { slug: string }) {
         <output className="mt-16 block text-center text-cream/75">Checking your account…</output>
       )}
       {/* The impression step is part of the reading phase in the dots. */}
-      {!f.gate && <StepDots step={step === "impression" || step === "support" ? "processing" : step} />}
+      {!f.gate && (
+        <StepDots
+          step={step === "impression" || step === "support" ? "processing" : step}
+          order={f.config.stepOrder}
+          labels={f.config.stepLabels}
+        />
+      )}
 
       {!f.gate && (
       <AnimatePresence mode="wait">

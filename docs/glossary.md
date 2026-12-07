@@ -12,7 +12,10 @@ words below appear in the four money-flow UI files.
   just for the asker and saved in their journal.
 - **Card**: one of the 78 tarot cards. A card is drawn, not generated.
 - **Spread**: the set of cards a reading uses. The free reading is the
-  1-card Quick Insight spread.
+  1-card Quick Insight spread (general question only, 2 steps). Topic
+  spreads (Love Insight, Career Path) lock to their matching life area;
+  open paid spreads (Past, Present, Future; Weekly Outlook; Celtic Cross)
+  offer General alongside the five life areas.
 - **Credits**: the unit a reading costs (since the credit cutover,
   2026-11-20). A 1-card reading costs 100 credits, a 3-card reading 200,
   a Celtic Cross, a chart interpretation, or a report 300, a follow-up 50.
@@ -53,5 +56,7 @@ singular reads "1 credit" and large amounts read "1,000 credits".
 ## Free reading
 
 The free reading is the **1-card Quick Insight** spread, one per account
-(or per device for guests). It is free, no payment card required. Never
-call any other spread free, and never promise a free 3-card reading.
+(or per device for guests). It is free, no payment card required, and
+asks for one question (plus optional background) without the paid
+multi-field life-area questionnaires. Never call any other spread free,
+and never promise a free 3-card reading.
