@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { followUpCost } from "@/lib/subscription-tiers";
 import { importDbWithIsolatedStore } from "./local-db-test-store";
 
 // Phase 6 (N7): appending a follow-up and spending its Oracle must be
@@ -102,9 +103,10 @@ describe.skipIf(hasPostgres)("appendFollowUpWithSpend (local JSON branch)", () =
     expect((await getUserById(user.id))?.credits).toBe(1);
   });
 
-  it("Phase B (F4): first claimedFree append is free and second claimedFree append is charged", async () => {
+  it("Phase B (F4): first claimedFree append is free and second claimedFree append charges followUpCost()", async () => {
+    const expectedFollowUpCost = followUpCost();
     const user = await createUser("followup-f4@example.com");
-    await addUserCredits(user.id, 1);
+    await addUserCredits(user.id, expectedFollowUpCost - 1);
     await saveReadingForUser(user.id, { id: "r-f4", question: "q?" });
 
     const first = await appendFollowUpWithSpend(
@@ -117,8 +119,21 @@ describe.skipIf(hasPostgres)("appendFollowUpWithSpend (local JSON branch)", () =
     );
     expect(first.ok).toBe(true);
     expect(first.free).toBe(true);
-    expect((await getUserById(user.id))?.credits).toBe(1);
+    expect((await getUserById(user.id))?.credits).toBe(expectedFollowUpCost - 1);
 
+    // 49 credits (< 50 followUpCost) cannot slip through via the old hardcoded `effectiveCost = 1` bug.
+    const underfunded = await appendFollowUpWithSpend(
+      user.id,
+      "r-f4",
+      { question: "q2", answer: "a2", free: true },
+      0,
+      3,
+      true
+    );
+    expect(underfunded.ok).toBe(false);
+    expect(underfunded.reason).toBe("insufficient");
+
+    await addUserCredits(user.id, 1);
     const callerObj = { question: "q2", answer: "a2", free: true };
     const second = await appendFollowUpWithSpend(
       user.id,

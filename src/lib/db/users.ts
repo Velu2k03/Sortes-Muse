@@ -149,6 +149,7 @@ export async function deleteUser(userId: string): Promise<boolean> {
       await tx`DELETE FROM readings WHERE user_id = ${userId}`;
       await tx`DELETE FROM reports WHERE user_id = ${userId}`;
       await tx`DELETE FROM credit_grants WHERE user_id = ${userId}`;
+      await tx`DELETE FROM subscriptions WHERE user_id = ${userId}`;
       await tx`DELETE FROM transactions WHERE user_id = ${userId} OR email = ${email}`;
       await tx`DELETE FROM users WHERE id = ${userId}`;
       return true;
@@ -162,6 +163,7 @@ export async function deleteUser(userId: string): Promise<boolean> {
   db.readings = db.readings.filter((r) => r.user_id !== userId);
   db.reports = (db.reports ?? []).filter((r) => r.user_id !== userId);
   db.creditGrants = (db.creditGrants ?? []).filter((g) => g.user_id !== userId);
+  db.subscriptions = (db.subscriptions ?? []).filter((s) => s.user_id !== userId);
   db.transactions = db.transactions.filter(
     (t) => t.user_id !== userId && t.email !== user.email
   );

@@ -27,12 +27,14 @@ describe.skipIf(hasPostgres)("deleteUser (local JSON branch)", () => {
   let hasUsedFreeInterpretation: typeof import("@/lib/db").hasUsedFreeInterpretation;
   let storeAuthCode: typeof import("@/lib/db").storeAuthCode;
   let getAuthCode: typeof import("@/lib/db").getAuthCode;
+  let upsertSubscription: typeof import("@/lib/db").upsertSubscription;
+  let getSubscriptionByProviderId: typeof import("@/lib/db").getSubscriptionByProviderId;
   let deleteUser: typeof import("@/lib/db").deleteUser;
 
   beforeAll(async () => {
     const isolated = await importDbWithIsolatedStore();
     cleanup = isolated.cleanup;
-    ({ createUser, getUserById, saveReadingForUser, listReadingsForUser, saveReportForUser, listReportsForUser, createTransaction, listTransactions, markFreeReadingUsed, hasUsedFreeReading, markFreeInterpretationUsed, hasUsedFreeInterpretation, storeAuthCode, getAuthCode, deleteUser } = isolated.db);
+    ({ createUser, getUserById, saveReadingForUser, listReadingsForUser, saveReportForUser, listReportsForUser, createTransaction, listTransactions, markFreeReadingUsed, hasUsedFreeReading, markFreeInterpretationUsed, hasUsedFreeInterpretation, storeAuthCode, getAuthCode, upsertSubscription, getSubscriptionByProviderId, deleteUser } = isolated.db);
   });
 
   afterAll(async () => {
@@ -51,6 +53,20 @@ describe.skipIf(hasPostgres)("deleteUser (local JSON branch)", () => {
     await markFreeReadingUsed(userA.id);
     await markFreeInterpretationUsed(userA.id, "western");
     await storeAuthCode(userA.email, "hash-a", new Date(Date.now() + 600000));
+    await upsertSubscription({
+      userId: userA.id,
+      lemonsqueezySubscriptionId: "ls-sub-a",
+      tier: "spark",
+      billingInterval: "monthly",
+      status: "active",
+    });
+    await upsertSubscription({
+      userId: userB.id,
+      lemonsqueezySubscriptionId: "ls-sub-b",
+      tier: "star",
+      billingInterval: "monthly",
+      status: "active",
+    });
 
     expect(await listReadingsForUser(userA.id)).toHaveLength(1);
     expect(await listReportsForUser(userA.id)).toHaveLength(1);
@@ -58,6 +74,7 @@ describe.skipIf(hasPostgres)("deleteUser (local JSON branch)", () => {
     expect(await hasUsedFreeReading(userA.id)).toBe(true);
     expect(await hasUsedFreeInterpretation(userA.id, "western")).toBe(true);
     expect(await getAuthCode(userA.email)).not.toBeNull();
+    expect(await getSubscriptionByProviderId("ls-sub-a")).not.toBeNull();
 
     expect(await deleteUser(userA.id)).toBe(true);
 
@@ -68,11 +85,13 @@ describe.skipIf(hasPostgres)("deleteUser (local JSON branch)", () => {
     expect(await hasUsedFreeReading(userA.id)).toBe(false);
     expect(await hasUsedFreeInterpretation(userA.id, "western")).toBe(false);
     expect(await getAuthCode(userA.email)).toBeNull();
+    expect(await getSubscriptionByProviderId("ls-sub-a")).toBeNull();
 
     // The other user's data is untouched.
     expect(await getUserById(userB.id)).not.toBeNull();
     expect(await listReadingsForUser(userB.id)).toHaveLength(1);
     expect(await listReportsForUser(userB.id)).toHaveLength(1);
+    expect(await getSubscriptionByProviderId("ls-sub-b")).not.toBeNull();
   });
 
   it("returns false for an unknown user id", async () => {

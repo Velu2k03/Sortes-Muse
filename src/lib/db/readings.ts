@@ -3,6 +3,7 @@ import { readLocal, writeLocal } from "./json-store";
 import { withDbTimeout } from "../db-timeout";
 import { assertUuid, IdTakenError } from "../ids";
 import { applySpendToUser, isSpendBlockedPendingConversion, spendFromLedgers } from "./ledgers";
+import { followUpCost } from "../subscription-tiers";
 
 /*
  * F9 (2026-11-09): synced readings and follow-ups.
@@ -243,7 +244,7 @@ export async function appendFollowUpWithSpend(
         ? { ...followUp, id: followUpId }
         : followUp;
       if (claimedFree && existing.length > 0) {
-        effectiveCost = 1;
+        effectiveCost = cost > 0 ? cost : followUpCost();
         followUpToStore = { ...followUpToStore, free: false };
       }
       if (effectiveCost > 0) {
@@ -290,7 +291,7 @@ export async function appendFollowUpWithSpend(
     ? { ...followUp, id: followUpId }
     : followUp;
   if (claimedFree && existing.length > 0) {
-    effectiveCost = 1;
+    effectiveCost = cost > 0 ? cost : followUpCost();
     followUpToStore = { ...followUpToStore, free: false };
   }
   const user = db.users.find((x) => x.id === userId);
