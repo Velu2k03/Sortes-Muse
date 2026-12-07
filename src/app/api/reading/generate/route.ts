@@ -11,7 +11,10 @@ import { generateChatStream } from "@/lib/ai";
 import { sseEvent, sseResponse } from "@/lib/sse-server";
 import { insufficientBalanceMessage, nothingSpent, preCheckOracleBalance } from "@/lib/credit-precheck";
 import { readingCostForSpreadCards } from "@/lib/subscription-tiers";
-import { validateReadingText } from "@/lib/output-validation";
+import {
+  structuredReadingWordBand,
+  validateReadingText,
+} from "@/lib/output-validation";
 import { logGuestGeneration } from "@/lib/guestLogging";
 import { checkRateLimit, clientIp, ipLimitKey, isRateLimited, rateLimitExceeded, recordRateLimit, RATE_LIMITS } from "@/lib/rateLimit";
 import {
@@ -54,6 +57,7 @@ interface Intake {
       in the prompt, never a 400. */
   story?: string;
   question: string;
+  additionalQuestions?: string[];
   firstImpression?: string;
 }
 
@@ -95,25 +99,57 @@ export function validateReading(
   return validateReadingText(text, { cards, question });
 }
 
-function buildSystemPrompt(firstName: string, taglish: boolean, isHealth: boolean, isFinances = false): string {
+function buildReadingHeaderTitle(categoryKey: string, categoryName: string, firstName: string, answers: Record<string, string>): string {
+  const cleanFirst = firstName.trim() || "friend";
+  if (categoryKey === "love") {
+    const partner = typeof answers.partnerName === "string" ? answers.partnerName.trim() : "";
+    const nick = typeof answers.nickname === "string" ? answers.nickname.trim() : "";
+    if (partner) {
+      const partnerWithNick = nick ? `${partner} (${nick})` : partner;
+      return `${categoryName} · ${cleanFirst} & ${partnerWithNick}`;
+    }
+  }
+  return `${categoryName} · ${cleanFirst}`;
+}
+
+function buildSystemPrompt(
+  firstName: string,
+  taglish: boolean,
+  isHealth: boolean,
+  isFinances = false,
+  wordBand = { promptedMin: 240, promptedMax: 450 },
+  questionCount = 1,
+): string {
   const language = taglish
-    ? "The seeker wrote in Tagalog/Taglish. Write the entire reading in the same language mix they used (Tagalog/Taglish), warm and natural."
-    : "Write the entire reading in English.";
+    ? "The seeker wrote in Tagalog/Taglish. Write the entire reading in warm, natural Tagalog/Taglish (including restating any English question into natural Taglish so the whole reading flows in one voice)."
+    : "Write the entire reading in clear, warm, natural English.";
   const healthGuard = isHealth
     ? `HEALTH GUARDRAIL: This is general wellness reflection ONLY. Never diagnose any condition, never name a disease or disorder, never predict medical outcomes, never suggest medication or dosage. Always close with this exact sentence: "${HEALTH_CLOSE}"`
     : "";
   const financesGuard = isFinances
     ? `FINANCES GUARDRAIL: This is general reflection about money and resources ONLY. Never recommend specific investments, securities, insurance products, or tax strategies. Never predict market outcomes. Always close with this exact sentence: "${FINANCES_CLOSE}"`
     : "";
-  return `You are Sortes, a warm and thoughtful tarot reader inside a reflective tarot app. You write personal readings that weave the drawn cards into the seeker's own story.
+  return `You are Sortes, a grounded, perceptive tarot reader writing a personal reading for ${firstName}.
 
 Rules you must always follow:
-- Address the seeker by first name (${firstName}) in a warm, second-person voice.
-- Frame everything as reflection and perspective, NEVER as guaranteed prediction. Never claim certainty about the future. Use language like "this may invite you to consider", "worth sitting with".
-- Weave each card's traditional meaning into THEIR specific situation and question. Reference card names, positions, and orientations naturally.
-- Name every drawn card in its position. When the spread facts name a dominant suit and element, name them and say what they emphasize. When the spread facts name a tension pair, name both cards and the tension between them. Never invent a card, a position, or a relationship that is not in the spread facts.
-- Keep the reading 350-550 words. Structure: a short opening that names their question in their own terms (open with the question itself, not a greeting like 'Hello, friend'), one section per card position, then a closing section that answers their question directly, in this order: What stands out for your question; the tension or opportunity in this draw; what you may be overlooking; one practical step you could take, small and concrete, never medical or financial advice; and exactly one reflection question for them to sit with. Do not add a generic advice paragraph that could fit any question: every closing point must tie back to their question, their story, or a named card.
-- Never moralize, never repeat their story back verbatim, never invent facts about them beyond what they shared.
+- Open directly with the question and people involved (open with the question itself, not a greeting like 'Hello, friend').
+- Format the reading in this exact structure:
+  1. First line: a Markdown H2 title using the exact Reading Header provided in the user prompt (use '·' as the separator, never an em dash).
+  2. For each question (1 to ${questionCount}), write one section in this exact shape:
+     ### <N>. Question: <restate the question naturally in second-person>
+     **Cards:** <exact card names for this question joined with " + ">
+
+     <1 to 2 paragraphs connecting each card directly to the real people, nicknames, and situation they shared.>
+
+     **Overall Message:** <2 to 4 direct, compassionate sentences answering that question plainly, naming one concrete boundary or step they can act on.>
+- Anti-slop writing rules:
+  - Never use the em dash character in any sentence; use commas, periods, colons, parentheses, or '·'.
+  - Never use emojis or decorative symbols.
+  - Never open card paragraphs with dictionary definitions like "Card X symbolizes", "Card X represents", or "Ang X ay sumisimbolo sa". Lead with what is happening in ${firstName}'s situation and weave the card into it, varying how each section starts.
+  - Never start every Overall Message with the same phrase (do not repeat "May posibilidad" or "There is a possibility" across blocks).
+  - Never use AI clichés (journey, tapestry, delve, testament, beacon, landscape, "it's not just X, it's Y").
+- Frame insights as honest perspective and personal agency, never guaranteed fate. Never invent facts beyond what they shared.
+- Total length across the whole reading: ${wordBand.promptedMin}-${wordBand.promptedMax} words. Name every drawn card at least once.
 - ${language}
 ${healthGuard}
 ${financesGuard}`.trimEnd();
@@ -123,7 +159,9 @@ function buildUserPrompt(
   cards: ApiCard[],
   intake: Intake,
   spreadLabel: string,
-  factsSummary: string
+  factsSummary: string,
+  allQuestions: string[] = [intake.question],
+  headerTitle?: string,
 ): string {
   const cardLines = cards
     .map((c) => {
@@ -152,15 +190,34 @@ function buildUserPrompt(
       return [];
     }
   })();
+  const extraLabels: Record<string, string> = {
+    yourZodiac: "Your sun sign",
+    partnerZodiac: "Their sun sign",
+  };
   const labelFor = (key: string) =>
-    categoryFields.find((field) => field.key === key)?.label.replace(/ \(optional\)$/, "") ?? key;
+    extraLabels[key] ??
+    categoryFields.find((field) => field.key === key)?.label.replace(/ \(optional\)$/, "") ??
+    key;
   const safeAnswers = Object.entries(intake.answers)
     .filter(([k, v]) => typeof v === "string" && !SENSITIVE_KEYS.includes(k) && v.trim())
     .map(([k, v]) => `${labelFor(k)}: ${(v as string).trim()}`)
     .join("\n");
 
+  const questionPairings = allQuestions
+    .map((q, idx) => {
+      const prefix = `question ${idx + 1} `;
+      const paired = cards.filter((c) => c.position.toLowerCase().startsWith(prefix));
+      const assigned = paired.length > 0 ? paired : allQuestions.length === 1 ? cards : cards.slice(idx * 2, idx * 2 + 2);
+      const names = assigned.map((c) => `${c.name}${c.reversed ? " (reversed)" : ""}`).join(" + ");
+      return `${idx + 1}. Question: ${q}\n   Assigned cards: ${names}`;
+    })
+    .join("\n");
+
   const impression = (intake.firstImpression ?? "").trim().slice(0, 100);
-  return `Area of life: ${intake.categoryName}
+  const resolvedHeader =
+    headerTitle ?? buildReadingHeaderTitle(intake.category, intake.categoryName, intake.firstName, intake.answers);
+  return `Reading Header: ${resolvedHeader}
+Area of life: ${intake.categoryName}
 Seeker's first name: ${intake.firstName}
 
 Their details:
@@ -168,19 +225,19 @@ ${safeAnswers || "(none provided)"}
 
 Their story in their own words:
 ${intake.story?.trim() || "(none provided)"}
-
-The exact question they want clarity on:
-${intake.question}
 ${impression ? `\nSeeker's first impression, in their own word: ${impression}\n` : ""}
 Spread: ${spreadLabel}
 
-Spread facts, computed from the draw (use these, do not invent others):
+Questions and assigned cards (answer each in order):
+${questionPairings}
+
+Spread context from the draw:
 ${factsSummary}
 
-Cards drawn:
+Card reference meanings:
 ${cardLines}
 
-Write the personalized reading now.`;
+Write the structured reading now.`;
 }
 
 export async function POST(req: NextRequest) {
@@ -262,8 +319,12 @@ export async function POST(req: NextRequest) {
     intake.answers && typeof intake.answers === "object"
       ? Object.values(intake.answers).filter((v): v is string => typeof v === "string")
       : [];
+  const rawExtraTexts = Array.isArray(intake.additionalQuestions)
+    ? intake.additionalQuestions.filter((q): q is string => typeof q === "string")
+    : [];
   const seekerTexts = [
     intake.question,
+    ...rawExtraTexts,
     typeof intake.story === "string" ? intake.story : "",
     typeof body.originalQuestion === "string" ? body.originalQuestion : "",
     typeof intake.firstImpression === "string" ? intake.firstImpression : "",
@@ -285,11 +346,17 @@ export async function POST(req: NextRequest) {
     });
   }
 
-  const spreadCheck = validateSpreadDraw(body.spreadSlug, cards, intake.category);
+  const spreadCheck = validateSpreadDraw(
+    body.spreadSlug,
+    cards,
+    intake.category,
+    intake.additionalQuestions,
+  );
   if (!spreadCheck.ok) {
     return NextResponse.json({ error: spreadCheck.error }, { status: 400 });
   }
-  const { spread, category: validCategory } = spreadCheck;
+  const { spread, category: validCategory, additionalQuestions: validAdditionalQuestions } = spreadCheck;
+  const allQuestions = [intake.question.trim(), ...validAdditionalQuestions];
 
   const firstName = (intake.firstName || "friend").slice(0, 40);
   const apiKey = process.env.OPENROUTER_API_KEY;
@@ -379,12 +446,14 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const taglish = detectTaglish(`${intake.story ?? ""} ${intake.question}`);
+  const taglish = detectTaglish(
+    `${intake.story ?? ""} ${allQuestions.join(" ")} ${answerTexts.join(" ")}`
+  );
   // S2: the health closing also follows the CONTENT (question, story,
   // answers), not only the category. S3: finances gets its closing.
   const isHealth =
     intake.category === "health" ||
-    mentionsHealth(intake.question, intake.story, body.originalQuestion, ...answerTexts);
+    mentionsHealth(...allQuestions, intake.story, body.originalQuestion, ...answerTexts);
   const isFinances = intake.category === "finances";
 
   // M1.1: computed spread facts ground the interpretation in the draw.
@@ -439,19 +508,34 @@ export async function POST(req: NextRequest) {
     // reading. A `model` event tells the client a new attempt started,
     // so it can reset its preview (the previous attempt's text is
     // discarded, not shown).
+    const wordBand = structuredReadingWordBand(spread.slug, allQuestions.length, cards.length);
+    const headerTitle = buildReadingHeaderTitle(
+      validCategory.key,
+      validCategory.name,
+      firstName,
+      intake.answers ?? {},
+    );
     const generated = await generateChatStream(
       {
         apiKey: apiKey ?? "",
-        system: buildSystemPrompt(firstName, taglish, isHealth, isFinances),
+        system: buildSystemPrompt(firstName, taglish, isHealth, isFinances, wordBand, allQuestions.length),
         user: buildUserPrompt(
           cards,
           { ...intake, category: validCategory.key, categoryName: validCategory.name },
           spreadLabel,
           factsSummary,
+          allQuestions,
+          headerTitle,
         ),
         temperature: 0.8,
-        maxTokens: 1200,
-        validate: (text) => validateReading(text, cards, intake.question),
+        maxTokens: allQuestions.length > 1 || spread.cards >= 8 ? 3200 : 1600,
+        validate: (text) =>
+          validateReadingText(text, {
+            cards,
+            question: intake.question,
+            questions: allQuestions,
+            spreadSlug: spread.slug,
+          }),
         route: "reading/generate",
       },
       (event) => {
@@ -523,6 +607,8 @@ export async function POST(req: NextRequest) {
         model: generated.model,
         category: validCategory.name,
         question,
+        additionalQuestions:
+          validAdditionalQuestions.length > 0 ? validAdditionalQuestions : undefined,
         originalQuestion: original && original !== question ? original : undefined,
         firstImpression: firstWord || undefined,
         firstName: intake.firstName,

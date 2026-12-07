@@ -43,12 +43,13 @@ export default function ReadingWait({
 
   const minutes = Math.floor(elapsedSeconds / 60).toString().padStart(2, "0");
   const seconds = (elapsedSeconds % 60).toString().padStart(2, "0");
+  const streaming = activeStep >= 2 && !complete;
 
   return (
     <div className="reading-wait" aria-live="polite">
       {drawnCards && drawnCards.length > 0 && (
         <div className="mb-6">
-          <WaitDeck drawnCards={drawnCards} />
+          <WaitDeck drawnCards={drawnCards} paused={streaming} />
         </div>
       )}
       {complete && (
@@ -120,7 +121,7 @@ export default function ReadingWait({
           2m50s) plus overhead, not a measured p95. A generation that overruns the
           budget fails with no reading delivered, so a delivered reading takes at
           most ~170 s + overhead. */}
-      {!complete && (
+      {!complete && !streaming && (
         <p className="mt-4 max-w-sm text-sm text-mist">
           Writing your reading.
           This can take up to about 3 minutes.

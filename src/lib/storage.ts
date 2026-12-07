@@ -334,6 +334,7 @@ export interface IntakeDraft {
   answers: Record<string, string>;
   story: string;
   question: string;
+  additionalQuestions?: string[];
 }
 
 // Point 6: the draft holds a whole story (health included) in localStorage, so
@@ -357,6 +358,9 @@ export function getIntakeDraft(slug: string): IntakeDraft | null {
     answers: d.answers && typeof d.answers === "object" ? d.answers : {},
     story: typeof d.story === "string" ? d.story : "",
     question: typeof d.question === "string" ? d.question : "",
+    additionalQuestions: Array.isArray(d.additionalQuestions)
+      ? d.additionalQuestions.filter((q): q is string => typeof q === "string")
+      : [],
   };
 }
 

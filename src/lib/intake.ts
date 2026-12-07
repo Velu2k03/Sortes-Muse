@@ -6,6 +6,8 @@ export interface IntakeField {
   options?: string[];
   required?: boolean;
   hint?: string;
+  group?: string;
+  chips?: string[];
 }
 
 export interface IntakeCategory {
@@ -46,16 +48,46 @@ export const INTAKE_CATEGORIES: IntakeCategory[] = [
     // the title does not: what the reading asks about.
     tagline: "You, them, and where things stand.",
     fields: [
-      { key: "yourName", label: "Your first name", type: "text", placeholder: "e.g. Maya", required: true },
-      { key: "partnerName", label: "Their first name", type: "text", placeholder: "e.g. Alex", required: true },
-      { key: "nickname", label: "A nickname for them (optional)", type: "text", placeholder: "How you fondly refer to them" },
-      { key: "yourAge", label: "Your age (optional)", type: "text", placeholder: "e.g. 28" },
-      { key: "partnerAge", label: "Their age (optional)", type: "text", placeholder: "e.g. 30" },
+      { key: "yourName", label: "Your first name", type: "text", placeholder: "e.g. Maya", required: true, group: "About you" },
+      { key: "yourAge", label: "Your age (optional)", type: "text", placeholder: "e.g. 28", group: "About you" },
+      {
+        key: "yourBirthday",
+        label: "Your birthday (optional)",
+        type: "date",
+        hint: "Converted on your device to zodiac sign and age. Exact date is never sent or stored.",
+        group: "About you",
+      },
+      { key: "partnerName", label: "Their first name", type: "text", placeholder: "e.g. Alex", required: true, group: "About the other person" },
+      { key: "nickname", label: "Call sign or nickname (optional)", type: "text", placeholder: "How you fondly refer to them", group: "About the other person" },
+      { key: "partnerAge", label: "Their age (optional)", type: "text", placeholder: "e.g. 30", group: "About the other person" },
+      {
+        key: "partnerBirthday",
+        label: "Their birthday (optional)",
+        type: "date",
+        hint: "Converted on your device to zodiac sign and age. Exact date is never sent or stored.",
+        group: "About the other person",
+      },
       {
         key: "relationshipStatus", label: "Relationship status", type: "select", required: true,
         options: ["Single", "Dating", "In a relationship", "Engaged", "Married", "Separated", "Divorced", "It's complicated", "Other"],
+        group: "About the other person",
       },
-      { key: "situation", label: "Current situation", type: "textarea", required: true, placeholder: "Where do things stand between you right now?" },
+      {
+        key: "situation",
+        label: "Current situation",
+        type: "textarea",
+        required: true,
+        placeholder: "Where do things stand between you right now?",
+        group: "Current situation",
+        chips: [
+          "Distance",
+          "Mixed signals",
+          "Third-party concern",
+          "On-off cycle",
+          "Commitment issue",
+          "No contact",
+        ],
+      },
     ],
     examples: [
       "What is blocking my relationship right now?",
@@ -153,6 +185,7 @@ export interface IntakePayload {
   answers: Record<string, string>;
   story: string;
   question: string;
+  additionalQuestions?: string[];
   // M1.1: the seeker's own one-word first reaction to the drawn cards,
   // sent to the prompt and saved on the reading. Optional.
   firstImpression?: string;

@@ -19,8 +19,15 @@ import type { DrawnCard } from "@/lib/types";
  * cards again is a reminder of what is being read, not a repeat.
  * Reduced motion: no deal-in, no float, the cards just appear.
  */
-export default function WaitDeck({ drawnCards }: { drawnCards: DrawnCard[] }) {
+export default function WaitDeck({
+  drawnCards,
+  paused = false,
+}: {
+  drawnCards: DrawnCard[];
+  paused?: boolean;
+}) {
   const reduceMotion = useReducedMotion() ?? false;
+  const shouldFloat = !reduceMotion && !paused;
 
   return (
     <motion.div
@@ -29,12 +36,16 @@ export default function WaitDeck({ drawnCards }: { drawnCards: DrawnCard[] }) {
       animate={
         reduceMotion
           ? undefined
-          : { y: [0, -3, 0] }
+          : shouldFloat
+            ? { y: [0, -3, 0] }
+            : { y: 0 }
       }
       transition={
         reduceMotion
           ? undefined
-          : { duration: 4, repeat: Infinity, ease: "easeInOut" }
+          : shouldFloat
+            ? { duration: 4, repeat: Infinity, ease: "easeInOut" }
+            : { duration: 0.25, ease: "easeOut" }
       }
     >
       {drawnCards.map((d, i) => (

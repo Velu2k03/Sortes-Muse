@@ -28,6 +28,7 @@ describe("spreadIntakeConfig — three clean intake modes", () => {
       initialStep: "form",
       stepOrder: ["form", "processing"],
       stepLabels: ["Question", "Reading"],
+      maxAdditionalQuestions: 0,
     });
   });
 
@@ -39,6 +40,7 @@ describe("spreadIntakeConfig — three clean intake modes", () => {
       initialStep: "form",
       stepOrder: ["form", "confirm", "processing"],
       stepLabels: ["Details", "Confirm", "Reading"],
+      maxAdditionalQuestions: 1,
     });
     expect(spreadIntakeConfig("career-path")).toEqual({
       mode: "locked",
@@ -47,11 +49,12 @@ describe("spreadIntakeConfig — three clean intake modes", () => {
       initialStep: "form",
       stepOrder: ["form", "confirm", "processing"],
       stepLabels: ["Details", "Confirm", "Reading"],
+      maxAdditionalQuestions: 1,
     });
   });
 
-  it("keeps past-present-future, weekly-outlook, and celtic-cross as 4-step open spreads", () => {
-    for (const slug of ["past-present-future", "weekly-outlook", "celtic-cross"]) {
+  it("keeps past-present-future, weekly-outlook, deep-reading, and celtic-cross as 4-step open spreads", () => {
+    for (const slug of ["past-present-future", "weekly-outlook"]) {
       expect(spreadIntakeConfig(slug)).toEqual({
         mode: "open",
         lockedCategory: null,
@@ -59,8 +62,11 @@ describe("spreadIntakeConfig — three clean intake modes", () => {
         initialStep: "category",
         stepOrder: ["category", "form", "confirm", "processing"],
         stepLabels: ["Area", "Story", "Confirm", "Reading"],
+        maxAdditionalQuestions: 1,
       });
     }
+    expect(spreadIntakeConfig("deep-reading").maxAdditionalQuestions).toBe(3);
+    expect(spreadIntakeConfig("celtic-cross").maxAdditionalQuestions).toBe(0);
   });
 });
 

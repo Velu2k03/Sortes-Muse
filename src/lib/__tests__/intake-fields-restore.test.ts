@@ -16,18 +16,16 @@ const src = (rel: string) =>
   readFileSync(path.resolve(process.cwd(), rel), "utf8");
 
 describe("Intake fields restoration", () => {
-  it("collects no unused birthday date fields, and keeps SENSITIVE_KEYS for defense in depth", () => {
-    // Unused birthday inputs were removed from Love so every field shapes
-    // the reading. SENSITIVE_KEYS stays so stale localStorage drafts and
-    // any future date fields never leave the device or reach the AI.
+  it("every date field is on the sensitive list and converted on-device only", () => {
+    // Birthdays are converted on-device to sun sign and age; raw YYYY-MM-DD
+    // strings stay in SENSITIVE_KEYS so they never leave the device or get stored.
     const dateFields: string[] = [];
     for (const category of INTAKE_CATEGORIES) {
       for (const field of category.fields) {
         if (field.type === "date") dateFields.push(field.key);
       }
     }
-    expect(dateFields).toEqual([]);
-    expect(SENSITIVE_KEYS).toEqual(["yourBirthday", "partnerBirthday"]);
+    expect(dateFields).toEqual(["yourBirthday", "partnerBirthday"]);
     for (const key of dateFields) {
       expect(SENSITIVE_KEYS).toContain(key);
     }

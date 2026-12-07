@@ -84,7 +84,7 @@ export default function ReadingDetail({ id }: { id: string }) {
       <CardRow reading={reading} zoomCard={zoomCard} setZoomCard={setZoomCard} />
       {/* Batch 6c: the interpretation first, the card blocks in one
           collapsed section below it. */}
-      <Interpretation reading={reading} />
+      <Interpretation reading={reading} onZoomCard={setZoomCard} />
       <AtAGlance reading={reading} />
       <CardMeanings reading={reading} />
 
@@ -103,7 +103,7 @@ export default function ReadingDetail({ id }: { id: string }) {
         <h2 className="font-display text-2xl text-cream">Ask more</h2>
         {reading.free && reading.spreadSlug === "quick-insight" && <ThreeCardNudge />}
         {hasFollowUpThread && (
-          <FollowUpThread reading={reading} isGuest={isGuest} f={followUp} />
+          <FollowUpThread reading={reading} isGuest={isGuest} f={followUp} onZoomCard={setZoomCard} />
         )}
         {!hasFollowUpThread && <NewReadingPrompt />}
         <p className="text-sm text-mist">

@@ -10,7 +10,7 @@ import type { SupportPanel as SupportPanelData } from "@/lib/safety";
 import TarotCard from "@/components/TarotCard";
 import SlideCommit from "@/components/SlideCommit";
 import { INTAKE_CATEGORIES, SENSITIVE_KEYS, getCategory } from "@/lib/intake";
-import type { SpreadStepDot } from "@/lib/spread-intake";
+import { expectedPositionsForDraw, type SpreadStepDot } from "@/lib/spread-intake";
 import { BRAND } from "@/lib/brand";
 import { peekHeroQuestion } from "@/lib/storage";
 import type { DrawnCard } from "@/lib/types";
@@ -257,8 +257,20 @@ export function FormStep({ f, category }: { f: IntakeState; category: IntakeCate
             names the IntakeState prop here. Required fields carry the
             gold asterisk; optional ones say so in the label. Birthdays
             carry the "stays on your device" hint. */}
-        {category.fields.map((field) => (
+        {category.fields.map((field, fieldIndex) => {
+          const prevGroup = fieldIndex > 0 ? category.fields[fieldIndex - 1]?.group : undefined;
+          const showGroup = Boolean(field.group && field.group !== prevGroup);
+          return (
           <div key={field.key}>
+            {showGroup && (
+              <h2
+                className={`mb-4 font-display text-xl text-cream ${
+                  fieldIndex > 0 ? "mt-3 border-t border-gold/20 pt-6" : ""
+                }`}
+              >
+                {field.group}
+              </h2>
+            )}
             <label
               htmlFor={`intake-${field.key}`}
               className="mb-1.5 block text-sm font-medium text-cream"
@@ -313,6 +325,27 @@ export function FormStep({ f, category }: { f: IntakeState; category: IntakeCate
                 className="w-full rounded-xl border border-gold/25 bg-panel/70 px-4 py-3 text-base text-cream placeholder:text-mist focus:border-gold/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-gold"
               />
             )}
+            {field.chips && field.chips.length > 0 && (
+              <div className="mt-2 flex flex-wrap gap-2">
+                {field.chips.map((chip) => (
+                  <button
+                    key={chip}
+                    type="button"
+                    onClick={() => {
+                      const cur = (answers[field.key] ?? "").trim();
+                      const already = cur.toLowerCase().includes(chip.toLowerCase());
+                      if (already) return;
+                      const nextVal = cur ? `${cur}, ${chip.toLowerCase()}` : chip;
+                      set(field.key, nextVal);
+                      setFieldErrors((prev) => ({ ...prev, [field.key]: false }));
+                    }}
+                    className="min-h-11 cursor-pointer rounded-full border border-gold/30 px-3 py-2 text-xs text-cream/90 hover:bg-gold/10"
+                  >
+                    + {chip}
+                  </button>
+                ))}
+              </div>
+            )}
             {field.hint && <p className="mt-1 text-xs text-mist">{field.hint}</p>}
             {fieldErrors[field.key] && (
               <p id={`intake-${field.key}-error`} role="alert" className="mt-2 text-sm text-red-300">
@@ -320,7 +353,8 @@ export function FormStep({ f, category }: { f: IntakeState; category: IntakeCate
               </p>
             )}
           </div>
-        ))}
+          );
+        })}
 
         <div>
           <label htmlFor="intake-story" className="mb-1.5 block text-sm font-medium text-cream">
@@ -378,6 +412,65 @@ export function FormStep({ f, category }: { f: IntakeState; category: IntakeCate
             ))}
           </div>
         </div>
+
+        {f.config.maxAdditionalQuestions > 0 && (
+          <div className="space-y-4 border-t border-gold/20 pt-5">
+            {f.additionalQuestions.map((aq, idx) => (
+              <div key={idx}>
+                <div className="mb-1.5 flex items-center justify-between gap-2">
+                  <label
+                    htmlFor={`intake-additional-q-${idx}`}
+                    className="block text-sm font-medium text-cream"
+                  >
+                    Additional question {idx + 1}{" "}
+                    <span className="font-normal text-mist">(optional · 2 cards)</span>
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => f.removeAdditionalQuestion(idx)}
+                    className="min-h-11 cursor-pointer px-2 text-xs text-mist underline underline-offset-4 hover:text-cream"
+                  >
+                    Remove
+                  </button>
+                </div>
+                <textarea
+                  name={`additionalQuestion-${idx}`}
+                  id={`intake-additional-q-${idx}`}
+                  rows={2}
+                  maxLength={300}
+                  value={aq}
+                  onChange={(e) => f.updateAdditionalQuestion(idx, e.target.value)}
+                  placeholder="Ask one related follow-on question for its own two-card pair…"
+                  className="w-full rounded-xl border border-gold/25 bg-panel/70 px-4 py-3 text-base text-cream placeholder:text-mist focus:border-gold/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+                />
+              </div>
+            ))}
+
+            {f.additionalQuestions.length < f.config.maxAdditionalQuestions && (
+              <button
+                type="button"
+                onClick={f.addAdditionalQuestion}
+                className="min-h-11 cursor-pointer rounded-xl border border-gold/30 px-4 py-2.5 text-sm font-medium text-goldbright hover:bg-gold/10"
+              >
+                + Add another question ({f.additionalQuestions.length + 1} of{" "}
+                {f.config.maxAdditionalQuestions} optional · 2 cards each)
+              </button>
+            )}
+
+            {f.config.maxAdditionalQuestions === 1 && (
+              <p className="text-xs text-mist">
+                Have up to 3 additional questions?{" "}
+                <button
+                  type="button"
+                  onClick={f.switchToDeepReading}
+                  className="min-h-11 cursor-pointer font-semibold text-goldbright underline underline-offset-4"
+                >
+                  Switch to Deep Reading · 300 credits
+                </button>
+              </p>
+            )}
+          </div>
+        )}
       </div>
 
       {isQuick && error && (
@@ -470,6 +563,7 @@ export function ConfirmStep({ f, category }: { f: IntakeState; category: IntakeC
   const truncateDetail = (value: string) =>
     value.length > 140 ? `${value.slice(0, 140)}…` : value;
   const confirmStepNumber = f.config.stepOrder.indexOf("confirm") + 1;
+  const drawCount = expectedPositionsForDraw(spread, f.filledAdditionalQuestions.length).length;
   return (
     <>
       <p className="text-sm text-gold">
@@ -483,7 +577,7 @@ export function ConfirmStep({ f, category }: { f: IntakeState; category: IntakeC
         <dl className="space-y-4 text-sm">
           <div>
             <dt className="text-sm text-mist">Spread</dt>
-            <dd className="mt-1 font-display text-xl text-cream">{spread.name} · <span className="font-body text-goldbright">{spread.cards}</span> {spread.cards === 1 ? "card" : "cards"}</dd>
+            <dd className="mt-1 font-display text-xl text-cream">{spread.name} · <span className="font-body text-goldbright">{drawCount}</span> {drawCount === 1 ? "card" : "cards"}</dd>
           </div>
           <div>
             <dt className="text-sm text-mist">Area</dt>
@@ -521,6 +615,18 @@ export function ConfirmStep({ f, category }: { f: IntakeState; category: IntakeC
               />
             </dd>
           </div>
+          {f.filledAdditionalQuestions.length > 0 && (
+            <div>
+              <dt className="text-sm text-mist">Additional questions (2 cards each)</dt>
+              <dd className="mt-1 space-y-1 text-cream">
+                {f.filledAdditionalQuestions.map((aq, idx) => (
+                  <p key={idx} className="italic">
+                    {idx + 1}. {aq}
+                  </p>
+                ))}
+              </dd>
+            </div>
+          )}
           <div>
             <dt className="text-sm text-mist">Cost</dt>
             <dd className="mt-1 text-cream">
@@ -910,14 +1016,47 @@ export function useWaitAutoFollow<T extends HTMLElement>(streamedText: string) {
  * flow navigate to the reading page.
  * Auto-follow (2026-11-18): useWaitAutoFollow keeps the newest
  * streamed line in view; see the comment above it. */
-export function ProcessingStage({ activeStep, complete, streamedText, drawnCards, support }: { activeStep: number; complete: boolean; streamedText: string; drawnCards?: DrawnCard[] | null; support?: SupportPanelData | null }) {
+export function ProcessingStage({
+  activeStep,
+  complete,
+  streamedText,
+  drawnCards,
+  support,
+  question,
+  wasReset,
+}: {
+  activeStep: number;
+  complete: boolean;
+  streamedText: string;
+  drawnCards?: DrawnCard[] | null;
+  support?: SupportPanelData | null;
+  question?: string;
+  wasReset?: boolean;
+}) {
   const ref = useStepFocus<HTMLDivElement>();
   const followRef = useWaitAutoFollow<HTMLDivElement>(streamedText);
   return (
-    <div ref={ref} tabIndex={-1} aria-label="Creating your reading" className="flex min-h-[55vh] scroll-mt-32 flex-col items-center justify-center text-center outline-none!">
+    <div
+      ref={ref}
+      tabIndex={-1}
+      aria-label="Creating your reading"
+      className={`flex scroll-mt-32 flex-col items-center text-center outline-none! ${
+        streamedText.length > 0 ? "py-4" : "min-h-[55vh] justify-center"
+      }`}
+    >
       {/* Batch 1 (S1) Tier B: the support panel sits ABOVE the reading. */}
       {support && <SupportPanel panel={support} />}
+      {question?.trim() && (
+        <p className="mb-5 max-w-lg text-sm italic text-cream/80">
+          &ldquo;{question.trim()}&rdquo;
+        </p>
+      )}
       <ReadingWait activeStep={activeStep} complete={complete} drawnCards={drawnCards} />
+      {wasReset && streamedText.length === 0 && !complete && (
+        <p className="mt-3 text-xs text-mist">
+          Refining your reading with a second pass…
+        </p>
+      )}
       {streamedText.length > 0 && (
         <div className="mt-8 w-full text-left">
           <p className="text-sm text-gold">Writing your reading</p>

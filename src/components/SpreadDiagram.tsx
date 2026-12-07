@@ -44,6 +44,32 @@ function layout(spread: Spread): { width: number; height: number; cards: PlacedC
       cards: positions.map((p, i) => ({ key: p.key, label: p.label, index: i + 1, x: 15 + i * 105, y: 15, w: 60, h: 96 })),
     };
   }
+  if (spread.cards === 8) {
+    // 4 question pairs arranged in a 2x2 pair grid (two pairs per row).
+    const pairCoords = [
+      { x: 10, y: 10 },
+      { x: 74, y: 10 },
+      { x: 172, y: 10 },
+      { x: 236, y: 10 },
+      { x: 10, y: 120 },
+      { x: 74, y: 120 },
+      { x: 172, y: 120 },
+      { x: 236, y: 120 },
+    ];
+    return {
+      width: 306,
+      height: 226,
+      cards: positions.map((p, i) => ({
+        key: p.key,
+        label: p.label,
+        index: i + 1,
+        x: pairCoords[i]?.x ?? 10,
+        y: pairCoords[i]?.y ?? 10,
+        w: 60,
+        h: 96,
+      })),
+    };
+  }
   if (spread.cards === 10) {
     const byKey = new Map(positions.map((p, i) => [p.key, { ...p, index: i + 1 }]));
     const at = (key: string, x: number, y: number, w: number, h: number): PlacedCard => {

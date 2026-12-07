@@ -50,15 +50,83 @@ export function significantWords(question: string): string[] {
 export interface ReadingValidationInput {
   cards: Array<{ name: string }>;
   question: string;
+  questions?: string[];
+  spreadSlug?: string;
 }
 
 /** Tarot reading: prompted 350-550 words, accepted 300-600. */
 export const READING_WORD_BAND = { min: 300, max: 600 } as const;
 
+export interface StructuredReadingBand {
+  promptedMin: number;
+  promptedMax: number;
+  min: number;
+  max: number;
+}
+
+export function structuredReadingWordBand(
+  spreadSlug: string,
+  questionCount: number,
+  cardCount: number,
+): StructuredReadingBand {
+  if (spreadSlug === "celtic-cross" || cardCount >= 10) {
+    return { promptedMin: 550, promptedMax: 900, min: 340, max: 1150 };
+  }
+  if (questionCount >= 2) {
+    return {
+      promptedMin: questionCount * 95,
+      promptedMax: questionCount * 165,
+      min: questionCount * 65,
+      max: questionCount * 260,
+    };
+  }
+  if (cardCount <= 1) {
+    return { promptedMin: 150, promptedMax: 280, min: 100, max: 450 };
+  }
+  return { promptedMin: 240, promptedMax: 450, min: 160, max: 620 };
+}
+
+export interface StructuredReadingValidationInput {
+  cards: Array<{ name: string }>;
+  questions: string[];
+  spreadSlug: string;
+}
+
+export function validateStructuredReadingText(
+  text: string,
+  input: StructuredReadingValidationInput,
+): boolean {
+  const band = structuredReadingWordBand(
+    input.spreadSlug,
+    Math.max(1, input.questions.length),
+    input.cards.length,
+  );
+  const words = countWords(text);
+  if (words < band.min || words > band.max) return false;
+  const lower = text.toLowerCase();
+  const mentioned = input.cards.filter((c) => lower.includes(c.name.toLowerCase())).length;
+  if (mentioned < Math.ceil(input.cards.length / 2)) return false;
+
+  const keyWords = significantWords(input.questions.join(" "));
+  if (keyWords.length > 0 && !keyWords.some((w) => lower.includes(w))) return false;
+
+  const hasOverallMessage = /overall\s+message\s*:/i.test(text);
+  const hasLegacyClose = text.includes("?") && /\bstep\b/i.test(text);
+  if (!hasOverallMessage && !hasLegacyClose) return false;
+  return true;
+}
+
 export function validateReadingText(
   text: string,
   input: ReadingValidationInput
 ): boolean {
+  if (input.questions !== undefined || input.spreadSlug !== undefined) {
+    return validateStructuredReadingText(text, {
+      cards: input.cards,
+      questions: input.questions ?? [input.question],
+      spreadSlug: input.spreadSlug ?? "",
+    });
+  }
   const words = countWords(text);
   if (words < READING_WORD_BAND.min || words > READING_WORD_BAND.max) return false;
   const lower = text.toLowerCase();

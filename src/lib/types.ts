@@ -60,6 +60,7 @@ export interface Reading {
   model?: string;
   category?: string;
   question?: string;
+  additionalQuestions?: string[];
   // M1.1: the question as first written, when the confirm-step rewrite
   // changed it; the first word the seeker gave for their reaction to
   // the drawn cards; and the one next step they chose after reading.

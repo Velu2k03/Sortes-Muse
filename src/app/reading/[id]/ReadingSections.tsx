@@ -11,6 +11,7 @@ import HeirloomPrint from "@/components/HeirloomPrint";
 import ReadingText from "@/components/ReadingText";
 import SupportPanel, { ReadingDisclaimer } from "@/components/SupportPanel";
 import { readingToPlainText } from "@/lib/readingMarkdown";
+import { parseStructuredReading } from "@/lib/question-reading-parser";
 import SplitText from "@/components/SplitText";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import AnimatedContent from "@/components/AnimatedContent";
@@ -41,6 +42,12 @@ export function ReadingHeader({ reading }: { reading: Reading }) {
       {reading.question && (
         <p className="mt-4 max-w-xl text-left italic text-cream/80">
           “{reading.question}”
+        </p>
+      )}
+      {reading.additionalQuestions && reading.additionalQuestions.length > 0 && (
+        <p className="mt-1.5 max-w-xl text-left text-xs text-mist">
+          Plus {reading.additionalQuestions.length} additional{" "}
+          {reading.additionalQuestions.length === 1 ? "question" : "questions"} answered in this reading.
         </p>
       )}
       {reading.originalQuestion && (
@@ -237,22 +244,104 @@ export function CardRow({
  * after every per-card meaning block (ten for a Celtic Cross),
  * which buried it ~9,000px down the page on a phone.
  */
-export function Interpretation({ reading }: { reading: Reading }) {
+export function Interpretation({
+  reading,
+  onZoomCard,
+}: {
+  reading: Reading;
+  onZoomCard?: (id: string | null) => void;
+}) {
   if (!reading.aiGenerated || !reading.interpretation) return null;
+  const structured =
+    reading.cards.length > 0
+      ? parseStructuredReading(reading.interpretation, reading.cards)
+      : null;
+
   return (
-    <section className="mx-auto mt-10 max-w-3xl rounded-3xl border border-gold/30 bg-navydeep/70 p-6 sm:p-8">
+    <section className="mx-auto mt-10 max-w-3xl rounded-3xl border border-gold/30 bg-navydeep/70 p-6 text-left sm:p-8">
       <p className="text-sm text-gold">
         Personalized interpretation
       </p>
+      {structured?.title && (
+        <h2 className="mt-2 font-display text-2xl text-cream sm:text-3xl">
+          {structured.title}
+        </h2>
+      )}
       <p className="mt-1 text-xs text-mist">
         AI-generated
       </p>
       {/* Batch 1 (S1): the non-advisory line sits with the reading itself. */}
       <ReadingDisclaimer className="mt-1" />
-      <ReadingText
-        text={reading.interpretation}
-        className="mt-3 whitespace-pre-line leading-relaxed text-cream/90"
-      />
+
+      {structured ? (
+        <div className="mt-6 space-y-8">
+          {structured.sections.map((sec, idx) => (
+            <article
+              key={`${sec.index}-${idx}`}
+              className={idx > 0 ? "border-t border-gold/20 pt-8" : ""}
+            >
+              <p className="text-xs font-semibold uppercase tracking-wider text-gold">
+                {structured.sections.length > 1 ? `Question ${sec.index}` : "Your question"}
+              </p>
+              <h3 className="mt-1 font-display text-xl text-cream sm:text-2xl">
+                {sec.question}
+              </h3>
+
+              {sec.matchedCards.length > 0 && (
+                <div className="mt-4 flex flex-wrap items-start gap-4">
+                  {sec.matchedCards.map((d) => (
+                    <TarotCard
+                      key={`${sec.index}-${d.positionKey}`}
+                      cardId={d.cardId}
+                      reversed={d.reversed}
+                      revealed
+                      size="sm"
+                      label={d.position}
+                      onFlip={onZoomCard ? () => onZoomCard(d.cardId) : undefined}
+                    />
+                  ))}
+                </div>
+              )}
+
+              {sec.cardsLine && (
+                <p className="mt-3 text-sm font-medium text-goldbright">
+                  <span className="text-mist">Cards: </span>
+                  {sec.cardsLine}
+                </p>
+              )}
+
+              {sec.meaningMarkdown && (
+                <ReadingText
+                  text={sec.meaningMarkdown}
+                  className="mt-3 leading-relaxed text-cream/90"
+                />
+              )}
+
+              {sec.overallMessage && (
+                <div className="mt-5 border-t border-gold/15 pt-4">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-gold">
+                    Overall message
+                  </p>
+                  <p className="mt-1.5 text-base leading-relaxed text-cream">
+                    {sec.overallMessage}
+                  </p>
+                </div>
+              )}
+            </article>
+          ))}
+
+          {structured.closingNotes.map((note, idx) => (
+            <p key={idx} className="border-t border-gold/15 pt-4 text-xs leading-relaxed text-mist">
+              {note}
+            </p>
+          ))}
+        </div>
+      ) : (
+        <ReadingText
+          text={reading.interpretation}
+          className="mt-3 whitespace-pre-line leading-relaxed text-cream/90"
+        />
+      )}
     </section>
   );
 }
@@ -576,10 +665,12 @@ export function FollowUpThread({
   reading,
   isGuest,
   f,
+  onZoomCard,
 }: {
   reading: Reading;
   isGuest: boolean;
   f: FollowUpState;
+  onZoomCard?: (id: string | null) => void;
 }) {
   return (
     <>
@@ -613,19 +704,29 @@ export function FollowUpThread({
                   spread. Older follow-ups (pre-Phase 5) have
                   none, so the line is conditional. */}
               {fu.clarifierCardId && (
-                <p className="mt-2 text-sm text-goldbright">
-                  Clarifier card:{" "}
-                  {(() => {
-                    try {
-                      return getCard(fu.clarifierCardId).name;
-                    } catch {
-                      return fu.clarifierCardId;
-                    }
-                  })()}{" "}
-                  <span className="text-xs text-mist">
-                    (drawn fresh for this follow-up)
-                  </span>
-                </p>
+                <div className="mt-3 flex flex-wrap items-center gap-4">
+                  <TarotCard
+                    cardId={fu.clarifierCardId}
+                    reversed={false}
+                    revealed
+                    size="sm"
+                    label="Clarifier"
+                    onFlip={onZoomCard ? () => onZoomCard(fu.clarifierCardId!) : undefined}
+                  />
+                  <p className="text-sm text-goldbright">
+                    Clarifier card:{" "}
+                    {(() => {
+                      try {
+                        return getCard(fu.clarifierCardId).name;
+                      } catch {
+                        return fu.clarifierCardId;
+                      }
+                    })()}{" "}
+                    <span className="text-xs text-mist">
+                      (drawn fresh for this follow-up)
+                    </span>
+                  </p>
+                </div>
               )}
               {fu.supportTier === "B" && <SupportPanel tier="B" />}
               <ReadingText text={fu.answer} className="mt-2 text-sm leading-relaxed text-cream/90" />
@@ -680,7 +781,21 @@ export function FollowUpThread({
             </p>
           )}
           {f.followUpError && (
-            <p className="text-sm text-danger">{f.followUpError}</p>
+            <p role="alert" className="text-sm text-danger">
+              {f.followUpError}
+              {(f.followUpError.startsWith("You need ") ||
+                f.followUpError.toLowerCase().includes("not enough credits")) && (
+                <>
+                  {" "}
+                  <Link
+                    href="/pricing"
+                    className="font-semibold text-goldbright underline underline-offset-4"
+                  >
+                    Get credits
+                  </Link>
+                </>
+              )}
+            </p>
           )}
           {/* Batch 1 (S1) Tier A: no answer was written; the panel only. */}
           {f.followUpSupport && <SupportPanel panel={f.followUpSupport} />}

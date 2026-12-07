@@ -4,12 +4,17 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { readSse } from "@/lib/sse-client";
 import type { SupportPanel as SupportPanelData, SupportTier } from "@/lib/safety";
-import { getSpread, drawCards } from "@/lib/tarot";
+import { getSpread } from "@/lib/tarot";
 import { getCard } from "@/lib/cards";
 import { suggestQuestionRewrite } from "@/lib/question-rewrite";
 import type { DrawnCard, Reading } from "@/lib/types";
 import { findCategory, getCategory, SENSITIVE_KEYS, type IntakePayload } from "@/lib/intake";
-import { spreadAllowsCategory, spreadIntakeConfig } from "@/lib/spread-intake";
+import {
+  drawCardsForQuestions,
+  spreadAllowsCategory,
+  spreadIntakeConfig,
+} from "@/lib/spread-intake";
+import { deriveBirthContext } from "@/lib/zodiac";
 import {
   makeReading,
   pendingAttemptId,
@@ -54,6 +59,7 @@ export function useIntakeFlow(slug: string) {
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [story, setStory] = useState("");
   const [question, setQuestion] = useState("");
+  const [additionalQuestions, setAdditionalQuestions] = useState<string[]>([]);
   // M1.1: the question as first written, snapshotted when leaving the
   // form step, so a confirm-step rewrite stays visible as a change.
   const [originalQuestion, setOriginalQuestion] = useState("");
@@ -71,6 +77,7 @@ export function useIntakeFlow(slug: string) {
   // ~7x/s instead of per token. Reset on every new attempt.
   const [streamedText, setStreamedText] = useState("");
   const [streamingModel, setStreamingModel] = useState<string | null>(null);
+  const [wasReset, setWasReset] = useState(false);
   // Batch 1 (S1): the support panel the server sent (Tier A or B).
   const [support, setSupport] = useState<SupportPanelData | null>(null);
   const streamRef = useRef("");
@@ -193,6 +200,9 @@ export function useIntakeFlow(slug: string) {
         setAnswers(safeDraftAnswers);
         setStory(d.story);
         setQuestion(d.question);
+        setAdditionalQuestions(
+          (d.additionalQuestions ?? []).slice(0, spreadIntakeConfig(slug).maxAdditionalQuestions)
+        );
         setStep("form");
       }
       setDraftReady(true);
@@ -230,8 +240,8 @@ export function useIntakeFlow(slug: string) {
     if (!draftReady || !categoryKey) return;
     const safe: Record<string, string> = {};
     for (const [k, v] of Object.entries(answers)) if (!SENSITIVE_KEYS.includes(k)) safe[k] = v;
-    saveIntakeDraft({ slug, categoryKey, answers: safe, story, question });
-  }, [draftReady, slug, categoryKey, answers, story, question]);
+    saveIntakeDraft({ slug, categoryKey, answers: safe, story, question, additionalQuestions });
+  }, [draftReady, slug, categoryKey, answers, story, question, additionalQuestions]);
 
   // Point 6: "Start over" wipes the draft and the form, back to step 1.
   const startOver = () => {
@@ -240,6 +250,7 @@ export function useIntakeFlow(slug: string) {
     setAnswers({});
     setStory("");
     setQuestion("");
+    setAdditionalQuestions([]);
     setError(null);
     if (config.lockedCategory) {
       setCategoryKey(config.lockedCategory);
@@ -259,7 +270,52 @@ export function useIntakeFlow(slug: string) {
   );
 
   const set = (key: string, value: string) =>
-    setAnswers((a) => ({ ...a, [key]: value }));
+    setAnswers((a) => {
+      const next = { ...a, [key]: value };
+      if (key === "yourBirthday" && !a.yourAge?.trim()) {
+        const birth = deriveBirthContext(value);
+        if (birth) next.yourAge = String(birth.age);
+      } else if (key === "partnerBirthday" && !a.partnerAge?.trim()) {
+        const birth = deriveBirthContext(value);
+        if (birth) next.partnerAge = String(birth.age);
+      }
+      return next;
+    });
+
+  const filledAdditionalQuestions = useMemo(
+    () => additionalQuestions.map((q) => q.trim()).filter(Boolean),
+    [additionalQuestions]
+  );
+
+  const addAdditionalQuestion = () => {
+    setAdditionalQuestions((prev) =>
+      prev.length < config.maxAdditionalQuestions ? [...prev, ""] : prev
+    );
+  };
+
+  const updateAdditionalQuestion = (index: number, value: string) => {
+    setAdditionalQuestions((prev) => prev.map((q, i) => (i === index ? value : q)));
+  };
+
+  const removeAdditionalQuestion = (index: number) => {
+    setAdditionalQuestions((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const switchToDeepReading = () => {
+    const safe: Record<string, string> = {};
+    for (const [k, v] of Object.entries(answers)) {
+      if (!SENSITIVE_KEYS.includes(k)) safe[k] = v;
+    }
+    saveIntakeDraft({
+      slug: "deep-reading",
+      categoryKey: categoryKey ?? "general",
+      answers: safe,
+      story,
+      question,
+      additionalQuestions,
+    });
+    router.push("/intake/deep-reading");
+  };
 
   const firstName =
     answers.yourName?.trim() ||
@@ -306,7 +362,7 @@ export function useIntakeFlow(slug: string) {
       return;
     }
     setError(null);
-    setDrawnCards(drawCards(spread));
+    setDrawnCards(drawCardsForQuestions(spread, filledAdditionalQuestions.length));
     setStep("impression");
   };
 
@@ -329,6 +385,7 @@ export function useIntakeFlow(slug: string) {
     lastFlushRef.current = 0;
     setStreamedText("");
     setStreamingModel(null);
+    setWasReset(false);
     setSupport(null);
     // Phase D: a new attempt clears the previous failure UI, whatever
     // path this attempt ends on.
@@ -361,10 +418,20 @@ export function useIntakeFlow(slug: string) {
       // One word only: the first token of whatever was typed.
       const firstWord = impression.trim().split(/\s+/)[0] ?? "";
 
-      // Strip sensitive fields (birthdays) before anything leaves the device.
+      // Convert optional birthdays locally to sun sign and age before stripping raw dates.
       const safeAnswers: Record<string, string> = {};
       for (const [k, v] of Object.entries(answers)) {
         if (!SENSITIVE_KEYS.includes(k)) safeAnswers[k] = v;
+      }
+      const yourBirth = deriveBirthContext(answers.yourBirthday);
+      if (yourBirth) {
+        safeAnswers.yourZodiac = yourBirth.sunSign;
+        if (!safeAnswers.yourAge?.trim()) safeAnswers.yourAge = String(yourBirth.age);
+      }
+      const partnerBirth = deriveBirthContext(answers.partnerBirthday);
+      if (partnerBirth) {
+        safeAnswers.partnerZodiac = partnerBirth.sunSign;
+        if (!safeAnswers.partnerAge?.trim()) safeAnswers.partnerAge = String(partnerBirth.age);
       }
 
       const payload: IntakePayload = {
@@ -374,6 +441,7 @@ export function useIntakeFlow(slug: string) {
         answers: safeAnswers,
         story: story.trim(),
         question: question.trim(),
+        additionalQuestions: filledAdditionalQuestions.length > 0 ? filledAdditionalQuestions : undefined,
         firstImpression: firstWord || undefined,
       };
 
@@ -390,7 +458,7 @@ export function useIntakeFlow(slug: string) {
         .sort()
         .map((k) => [k, safeAnswers[k].trim()]);
       const attemptId = signedIn
-        ? pendingAttemptId(intakeScope, JSON.stringify([slug, category.key, story.trim(), question.trim(), sortedAnswers]))
+        ? pendingAttemptId(intakeScope, JSON.stringify([slug, category.key, story.trim(), question.trim(), sortedAnswers, filledAdditionalQuestions]))
         : undefined;
       const res = await fetch("/api/reading/generate", {
         method: "POST",
@@ -473,6 +541,7 @@ export function useIntakeFlow(slug: string) {
             // until the next model starts.
             streamRef.current = "";
             setStreamedText("");
+            setWasReset(true);
             // Batch 3.2: a retry started, so the stage goes back to
             // the model step.
             setProcessingLine(1);
@@ -556,6 +625,8 @@ export function useIntakeFlow(slug: string) {
         model: typeof stream.data.model === "string" && stream.data.model ? stream.data.model : undefined,
         category: category.name,
         question: question.trim(),
+        additionalQuestions:
+          filledAdditionalQuestions.length > 0 ? filledAdditionalQuestions : undefined,
         // M1.1: keep the first-written question when the confirm step
         // changed it, and the seeker's own first-impression word.
         originalQuestion:
@@ -612,9 +683,11 @@ export function useIntakeFlow(slug: string) {
 
   return {
     spread, config, step, setStep, setCategoryKey, answers, setAnswers, story, setStory,
-    question, setQuestion, setOriginalQuestion, suggestionDismissed,
+    question, setQuestion, additionalQuestions, filledAdditionalQuestions,
+    addAdditionalQuestion, updateAdditionalQuestion, removeAdditionalQuestion, switchToDeepReading,
+    setOriginalQuestion, suggestionDismissed,
     setSuggestionDismissed, drawnCards, impression, setImpression, error,
-    processingLine, processingComplete, streamedText, streamingModel, support, busy, generationFailed,
+    processingLine, processingComplete, streamedText, streamingModel, wasReset, support, busy, generationFailed,
     isFreeAvailable, gate, credits, category, questionSuggestion, set, formValid, firstMissingField,
     beginDraw, beginGeneration, retryGeneration, startOver,
   };

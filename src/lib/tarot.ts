@@ -75,6 +75,24 @@ export const SPREADS: Spread[] = [
     locked: true,
   },
   {
+    slug: "deep-reading",
+    name: "Deep Reading",
+    cards: 8,
+    description:
+      "Ask one main question plus up to three more, with two cards drawn per question.",
+    positions: [
+      { key: "q1-1", label: "Question 1 · Card 1", hint: "First angle on your main question" },
+      { key: "q1-2", label: "Question 1 · Card 2", hint: "Second angle on your main question" },
+      { key: "q2-1", label: "Question 2 · Card 1", hint: "First angle on additional question 1" },
+      { key: "q2-2", label: "Question 2 · Card 2", hint: "Second angle on additional question 1" },
+      { key: "q3-1", label: "Question 3 · Card 1", hint: "First angle on additional question 2" },
+      { key: "q3-2", label: "Question 3 · Card 2", hint: "Second angle on additional question 2" },
+      { key: "q4-1", label: "Question 4 · Card 1", hint: "First angle on additional question 3" },
+      { key: "q4-2", label: "Question 4 · Card 2", hint: "Second angle on additional question 3" },
+    ],
+    locked: true,
+  },
+  {
     slug: "celtic-cross",
     name: "Celtic Cross",
     cards: 10,

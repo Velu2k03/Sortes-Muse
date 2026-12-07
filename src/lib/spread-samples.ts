@@ -20,6 +20,8 @@ export const SPREAD_SAMPLES: Record<Spread["slug"], string> = {
     "Sample question: \u201CIs this the right next move at work?\u201D The Current card takes stock without flattery: what is working, and what is only familiar. The Obstacle card points at the block that is not a person, a habit, a missing skill, a decision postponed. The Next Step card narrows it to one move small enough to take this week.",
   "weekly-outlook":
     "Sample question: \u201CWhat should I watch for this week?\u201D The Focus card picks one thread for the week instead of seven. The Challenge card names the likely friction early, while there is still time to plan around it. The Opportunity card points at the opening that is easy to miss once the week gets busy.",
+  "deep-reading":
+    "Sample questions: \u201CCan we still repair this relationship?\u201D plus up to three follow-on questions in one sitting. Each question gets its own two-card pair, read together against your situation and closed with one plain overall message so every question receives a direct answer.",
   "celtic-cross":
     "Sample question: \u201CWhy does this decision feel so stuck?\u201D The cross lays out the heart of it, what crosses it, and what lies beneath, the part that was decided long before this week. The staff follows the arc upward: the goal, the deeper root, the advice, the outside influences, and the hopes and fears pulling in opposite directions. The Outcome card closes with a direction, not a guarantee: where this is heading if nothing changes.",
 };

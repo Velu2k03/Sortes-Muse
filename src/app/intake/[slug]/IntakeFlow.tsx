@@ -98,7 +98,16 @@ export default function IntakeFlow({ slug }: { slug: string }) {
         )}
 
         {step === "processing" && (
-          <ProcessingStage key="processing" activeStep={processingLine} complete={processingComplete} streamedText={streamedText} drawnCards={drawnCards} support={support} />
+          <ProcessingStage
+            key="processing"
+            activeStep={processingLine}
+            complete={processingComplete}
+            streamedText={streamedText}
+            drawnCards={drawnCards}
+            support={support}
+            question={f.question}
+            wasReset={f.wasReset}
+          />
         )}
 
         {step === "support" && (

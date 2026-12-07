@@ -48,12 +48,12 @@ export function parseReading(text: string): ReadingBlock[] {
       if (body) blocks.push({ heading: false, words: wordsOf(body, false) });
       prose = [];
     };
-    para.split("\n").forEach((line, idx) => {
+    para.split("\n").forEach((line) => {
       const t = line.trim();
       if (!t) return;
-      // A heading line may sit directly above its paragraph with one newline.
-      const hashed = idx === 0 ? /^#{1,6}\s+(.*)$/.exec(t) : null;
-      const boldOnly = idx === 0 ? /^\*\*([^*]+)\*\*:?$/.exec(t) : null;
+      // Headings may appear on any line inside a block when a model omits a blank line above them.
+      const hashed = /^#{1,6}\s+(.*)$/.exec(t);
+      const boldOnly = /^\*\*([^*]+)\*\*:?$/.exec(t);
       const ul = UL.exec(t);
       const ol = OL.exec(t);
       if (RULE.test(t)) {
